@@ -422,9 +422,9 @@ function App() {
       task.memberIds.includes(memberId),
     ).length;
     setConfirmRequest({
-      title: "Xóa member này?",
+      title: "Xóa thành viên này?",
       message: `${memberName} sẽ bị gỡ khỏi ${count} task nhưng các task vẫn được giữ lại.`,
-      confirmLabel: "Xóa member",
+      confirmLabel: "Xóa thành viên",
       onConfirm: () => {
         setConfirmRequest(undefined);
         save({
@@ -519,13 +519,13 @@ function App() {
         throw new Error(report.warnings.join("\n"));
       if (
         !confirm(
-          `Import ${report.importedTasks} task và ${report.importedMembers} member? Bỏ qua ${report.skipped} dòng lỗi. Tiếp tục?`,
+          `Import ${report.importedTasks} task và ${report.importedMembers} thành viên? Bỏ qua ${report.skipped} dòng lỗi. Tiếp tục?`,
         )
       )
         return;
       save(report.data);
       setNotice(
-        `Đã nhập ${report.importedTasks} task, ${report.importedMembers} member. ${report.skipped} dòng bị bỏ qua.`,
+        `Đã nhập ${report.importedTasks} task, ${report.importedMembers} thành viên. ${report.skipped} dòng bị bỏ qua.`,
       );
     } catch (err) {
       setNotice(err instanceof Error ? err.message : "Không thể đọc file.");
@@ -536,7 +536,7 @@ function App() {
   function saveMember() {
     const name = memberName.trim();
     if (!name) {
-      setNotice("Vui lòng nhập tên member.");
+      setNotice("Vui lòng nhập tên thành viên.");
       return;
     }
     if (
@@ -545,7 +545,7 @@ function App() {
           m.id !== editingMember && m.name.toLowerCase() === name.toLowerCase(),
       )
     ) {
-      setNotice("Tên member đã tồn tại.");
+      setNotice("Tên thành viên đã tồn tại.");
       return;
     }
     if (editingMember) {
@@ -555,7 +555,7 @@ function App() {
           m.id === editingMember ? { ...m, name } : m,
         ),
       });
-      setNotice("Đã cập nhật member.");
+      setNotice("Đã cập nhật thành viên.");
     } else {
       save({
         ...data,
@@ -572,7 +572,7 @@ function App() {
           },
         ],
       });
-      setNotice("Đã thêm member.");
+      setNotice("Đã thêm thành viên.");
     }
     setMemberName("");
     setEditingMember(undefined);
@@ -597,10 +597,10 @@ function App() {
   const nav: [Tab, string, React.ReactNode][] = [
     ["overview", "Tổng quan", <LayoutDashboard size={17} />],
     ["tasks", "Danh sách task", <Activity size={17} />],
-    ["members", "Members", <Users size={17} />],
-    ["settings", "Cài đặt nhắc nhở", <Settings2 size={17} />],
-    ["sheet-sync", "Đồng bộ Google Sheet", <RefreshCw size={17} />],
-    ["backup", "Import / Export", <ArrowDownToLine size={17} />],
+    ["members", "Thành viên", <Users size={17} />],
+    ["sheet-sync", "Đồng bộ Sheet", <RefreshCw size={17} />],
+    ["settings", "Cài đặt", <Settings2 size={17} />],
+    ["backup", "Sao lưu & dữ liệu", <ArrowDownToLine size={17} />],
   ];
   return (
     <div className="app-layout">
@@ -626,6 +626,15 @@ function App() {
               {icon}
               <span>{label}</span>
               {id === "tasks" && <small>{data.tasks.length}</small>}
+              {id === "members" && (
+                <small>
+                  {
+                    data.members.filter(
+                      (member) => member.status !== "inactive",
+                    ).length
+                  }
+                </small>
+              )}
             </button>
           ))}
         </nav>
@@ -685,24 +694,52 @@ function App() {
           <>
             {tab === "overview" && (
               <>
-                <div className="welcome-row">
-                  <div>
+                <section className="overview-hero">
+                  <div className="overview-hero-copy">
+                    <span className="overview-hero-label">
+                      WORKSPACE SNAPSHOT
+                    </span>
                     <h2>
                       Chào bạn <span>✦</span>
                     </h2>
-                    <p>Tổng hợp nhanh công việc và những mốc sắp tới.</p>
+                    <p>
+                      Theo dõi tiến độ, mốc sắp tới và những task cần xử lý.
+                    </p>
+                    <button
+                      className="button secondary overview-hero-action"
+                      onClick={() => {
+                        setTab("tasks");
+                        setStatus("all");
+                      }}
+                    >
+                      Xem danh sách task <ArrowDownToLine size={14} />
+                    </button>
                   </div>
-                  <div className="overview-legend">
-                    <span>
-                      <i className="dot violet" />
-                      Đang mở {open.length}
-                    </span>
-                    <span>
-                      <i className="dot amber-dot" />
-                      Sắp hạn {dueSoon.length}
-                    </span>
+                  <div className="overview-hero-metrics">
+                    <div>
+                      <small>Tổng task</small>
+                      <b>{data.tasks.length}</b>
+                    </div>
+                    <div>
+                      <small>Đang mở</small>
+                      <b>{open.length}</b>
+                    </div>
+                    <div>
+                      <small>Sắp hạn</small>
+                      <b>{dueSoon.length}</b>
+                    </div>
+                    <div>
+                      <small>Thành viên active</small>
+                      <b>
+                        {
+                          data.members.filter(
+                            (member) => member.status !== "inactive",
+                          ).length
+                        }
+                      </b>
+                    </div>
                   </div>
-                </div>
+                </section>
                 <section className="stats-grid">
                   {STATUSES.map((s) => (
                     <button
@@ -806,8 +843,15 @@ function App() {
                         <Users size={17} />
                       </div>
                       <span>
-                        <b>{data.members.length} members</b>
-                        <small>đang tham gia workspace</small>
+                        <b>
+                          {
+                            data.members.filter(
+                              (member) => member.status !== "inactive",
+                            ).length
+                          }{" "}
+                          thành viên
+                        </b>
+                        <small>đang hoạt động</small>
                       </span>
                     </div>
                   </section>
@@ -894,7 +938,7 @@ function App() {
                         setPage(1);
                       }}
                     >
-                      <option value="all">Mọi member</option>
+                      <option value="all">Mọi thành viên</option>
                       {data.members.map((m) => (
                         <option key={m.id} value={m.id}>
                           {m.name}
@@ -1084,8 +1128,8 @@ function App() {
               <section className="panel members-panel">
                 <div className="section-head">
                   <div>
-                    <h3>Quản lý member</h3>
-                    <p>Member được gán vào một hoặc nhiều task.</p>
+                    <h3>Quản lý thành viên</h3>
+                    <p>Thành viên được gán vào một hoặc nhiều task.</p>
                   </div>
                 </div>
                 <form
@@ -1101,12 +1145,12 @@ function App() {
                     maxLength={80}
                     required
                     placeholder={
-                      editingMember ? "Tên member" : "Tên member mới"
+                      editingMember ? "Tên thành viên" : "Tên thành viên mới"
                     }
                   />
                   <button className="button primary">
                     {editingMember ? <Pencil size={15} /> : <Plus size={15} />}{" "}
-                    {editingMember ? "Lưu member" : "Thêm member"}
+                    {editingMember ? "Lưu thành viên" : "Thêm thành viên"}
                   </button>
                 </form>
                 {editingMember && (
@@ -1161,8 +1205,8 @@ function App() {
                             })
                           }
                         >
-                          <option value="active">Active</option>
-                          <option value="inactive">Inactive</option>
+                          <option value="active">Đang hoạt động</option>
+                          <option value="inactive">Ngừng hoạt động</option>
                         </select>
                         <button
                           className="button secondary member-edit"
@@ -1185,8 +1229,8 @@ function App() {
                   ) : (
                     <div className="empty-state">
                       <Users size={24} />
-                      <b>Chưa có member</b>
-                      <span>Thêm member để phân công task.</span>
+                      <b>Chưa có thành viên</b>
+                      <span>Thêm thành viên để phân công task.</span>
                     </div>
                   )}
                 </div>
@@ -1648,7 +1692,7 @@ function App() {
                             <b>{b.date}</b>
                             <small>
                               {b.data.tasks.length} task ·{" "}
-                              {b.data.members.length} member
+                              {b.data.members.length} thành viên
                             </small>
                           </span>
                         </div>

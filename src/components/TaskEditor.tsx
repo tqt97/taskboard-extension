@@ -419,7 +419,7 @@ export function TaskEditor({
           </div>
         </div>
         <div className="field">
-          <span>Member</span>
+          <span>Thành viên</span>
           <div className="member-picker">
             {members.length ? (
               members.map((m) => (
@@ -444,7 +444,7 @@ export function TaskEditor({
               ))
             ) : (
               <small className="muted">
-                Chưa có member. Thêm trong phần Cài đặt.
+                Chưa có thành viên. Thêm trong phần Cài đặt.
               </small>
             )}
           </div>

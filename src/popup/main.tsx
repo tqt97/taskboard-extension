@@ -352,7 +352,7 @@ function Popup() {
               setPage(1);
             }}
           >
-            <option value="all">Mọi member</option>
+            <option value="all">Mọi thành viên</option>
             {data.members
               .filter((item) => item.status !== "inactive")
               .map((item) => (
