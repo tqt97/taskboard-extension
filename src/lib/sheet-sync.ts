@@ -405,9 +405,9 @@ export async function fetchSheetSync(
 ) {
   if (!isSafeHttpUrl(endpointUrl))
     throw new Error("Endpoint phải là http/https URL hợp lệ.");
-  const response = await fetch(endpointUrl, {
-    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
-  });
+  const url = new URL(endpointUrl);
+  if (accessToken) url.searchParams.set("token", accessToken);
+  const response = await fetch(url.toString());
   if (!response.ok)
     throw new Error(`Sheet endpoint trả về HTTP ${response.status}.`);
   const raw = await response.json();

@@ -25,9 +25,12 @@ Identity có dạng `gs:<spreadsheetId>:<sheetId>:<ticketKey>`. STT và row numb
 
 ## Vận hành
 
-1. Deploy Apps Script endpoint theo contract.
-2. Vào Options → Đồng bộ Google Sheet, nhập endpoint và token nếu cần.
-3. Bấm Sync now để xem preview và xác nhận apply.
-4. Có thể bật auto sync khi mở Options; popup không tự gọi endpoint.
+1. Mở [apps-script/Code.gs](../apps-script/Code.gs) và [apps-script/appsscript.json](../apps-script/appsscript.json) trong Apps Script project.
+2. Đặt Script Properties `TASKBOARD_SPREADSHEET_ID` nếu spreadsheet ID khác giá trị mặc định.
+3. Đặt `TASKBOARD_SYNC_TOKEN` nếu muốn endpoint yêu cầu token.
+4. Deploy → New deployment → Web app; Execute as owner, access theo chính sách nội bộ.
+5. Nhập URL Web app vào Options → Đồng bộ Google Sheet. Nếu bật token, extension gửi token ở query parameter `token`.
+6. Bấm Sync now để xem preview và xác nhận apply.
+7. Có thể bật auto sync khi mở Options; popup không tự gọi endpoint.
 
 Endpoint lỗi, sai schema hoặc HTTP non-2xx không làm thay đổi task local. Repo đã có parser/mapping và local storage; chưa có live endpoint nên chưa thể xác nhận dữ liệu Sheet thật, CORS/redirect hoặc quyền deploy Apps Script.
