@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { Copy, ExternalLink, Link, Plus, Trash2, X } from "lucide-react";
+import { Check, Copy, ExternalLink, Link, Plus, Trash2, X } from "lucide-react";
 import {
   ChecklistItem,
   Member,
@@ -65,6 +65,12 @@ export function TaskEditor({
     (member) =>
       member.status !== "inactive" || value.memberIds.includes(member.id),
   );
+  const activeMembers = members.filter(
+    (member) => member.status !== "inactive",
+  );
+  const allActiveMembersSelected =
+    activeMembers.length > 0 &&
+    activeMembers.every((member) => value.memberIds.includes(member.id));
   const isDirty = () =>
     JSON.stringify(value) !== initialSnapshot.current ||
     JSON.stringify(checklistItems) !== JSON.stringify(draft.checklist) ||
@@ -423,7 +429,34 @@ export function TaskEditor({
           </div>
         </div>
         <div className="field">
-          <span>Thành viên</span>
+          <div className="member-picker-head">
+            <span>Thành viên</span>
+            <button
+              type="button"
+              className="member-select-all"
+              disabled={!activeMembers.length}
+              aria-pressed={allActiveMembersSelected}
+              onClick={() =>
+                update(
+                  "memberIds",
+                  allActiveMembersSelected
+                    ? value.memberIds.filter(
+                        (id) =>
+                          !activeMembers.some((member) => member.id === id),
+                      )
+                    : [
+                        ...new Set([
+                          ...value.memberIds,
+                          ...activeMembers.map((member) => member.id),
+                        ]),
+                      ],
+                )
+              }
+            >
+              <Check size={13} />
+              {allActiveMembersSelected ? "Bỏ chọn tất cả" : "Chọn tất cả"}
+            </button>
+          </div>
           <div className="member-picker">
             {selectableMembers.length ? (
               selectableMembers.map((m) => (
