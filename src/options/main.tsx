@@ -19,6 +19,7 @@ import {
   Trash2,
   Pencil,
   X,
+  RefreshCw,
 } from "lucide-react";
 import { TaskEditor } from "../components/TaskEditor";
 import { TaskCard } from "../components/TaskCard";
@@ -34,11 +35,22 @@ import {
   TASK_SIZES,
   Task,
 } from "../lib/types";
-import { loadData, readBackups, saveData } from "../lib/storage";
+import {
+  loadData,
+  readBackups,
+  saveBackupSnapshot,
+  saveData,
+} from "../lib/storage";
 import { parseImport, toCsv } from "../lib/transfer";
 import { getTaskSchedule, uid } from "../lib/format";
+import {
+  buildSheetSyncPlan,
+  fetchSheetSync,
+  validateSheetSyncResponse,
+} from "../lib/sheet-sync";
 import "../styles/app.css";
-type Tab = "overview" | "tasks" | "members" | "settings" | "backup";
+type Tab =
+  "overview" | "tasks" | "members" | "settings" | "sheet-sync" | "backup";
 type ConfirmRequest = {
   title: string;
   message: string;
@@ -70,6 +82,8 @@ function App() {
   const [filtersOpen, setFiltersOpen] = useState(true);
   const [deletedTask, setDeletedTask] = useState<Task>();
   const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest>();
+  const [syncBusy, setSyncBusy] = useState(false);
+  const [syncPreview, setSyncPreview] = useState("");
   useEffect(() => {
     Promise.all([loadData(), readBackups()])
       .then(([d, b]) => {
@@ -120,6 +134,22 @@ function App() {
     setDisplayNameDraft(data.settings.displayName);
   }, [data.settings.displayName]);
   useEffect(() => {
+    if (
+      !ready ||
+      !data.settings.sheetSync.autoSyncOnOptionsOpen ||
+      !data.settings.sheetSync.endpointUrl
+    )
+      return;
+    const last = data.settings.sheetSync.lastRun?.finishedAt;
+    if (
+      last &&
+      Date.now() - Date.parse(last) <
+        data.settings.sheetSync.cooldownMinutes * 60000
+    )
+      return;
+    void runSheetSync(true);
+  }, [ready]);
+  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
@@ -143,6 +173,117 @@ function App() {
       .then((saved) => setData(saved))
       .catch(() => setNotice("Không thể lưu thay đổi local."));
   };
+  async function runSheetSync(auto = false) {
+    if (syncBusy) return;
+    const config = data.settings.sheetSync;
+    if (!config.endpointUrl) {
+      if (!auto) setNotice("Hãy nhập Sheet endpoint trước.");
+      return;
+    }
+    setSyncBusy(true);
+    const startedAt = new Date().toISOString();
+    try {
+      const response = await fetchSheetSyncThroughWorker(
+        config.endpointUrl,
+        config.accessToken,
+      );
+      const plan = buildSheetSyncPlan(data, response);
+      const created = plan.changes.filter(
+        (item) => item.action === "create",
+      ).length;
+      const updated = plan.changes.filter(
+        (item) => item.action === "update",
+      ).length;
+      const unchanged = plan.changes.filter(
+        (item) => item.action === "unchanged",
+      ).length;
+      const summary = {
+        startedAt,
+        finishedAt: new Date().toISOString(),
+        status: (plan.warnings.length || plan.skipped || plan.conflicts
+          ? "partial"
+          : "success") as "partial" | "success",
+        created,
+        updated,
+        unchanged,
+        skipped: plan.skipped,
+        warnings: plan.warnings.length,
+        errors: plan.conflicts,
+        sourceGeneratedAt: response.generatedAt,
+      };
+      if (
+        !auto &&
+        !confirm(
+          `Sheet sync sẽ tạo ${created}, cập nhật ${updated}, bỏ qua ${plan.skipped}. Apply?`,
+        )
+      ) {
+        setSyncPreview(
+          `Preview: ${created} created · ${updated} updated · ${unchanged} unchanged · ${plan.warnings.length} warning`,
+        );
+        return;
+      }
+      await saveBackupSnapshot(data);
+      const next = {
+        ...plan.data,
+        settings: {
+          ...plan.data.settings,
+          sheetSync: { ...config, lastRun: summary },
+        },
+      };
+      await saveData(next, data);
+      setData(await loadData());
+      setSyncPreview(
+        `Đã đồng bộ: ${created} tạo · ${updated} cập nhật · ${unchanged} không đổi · ${plan.warnings.length} cảnh báo`,
+      );
+      if (plan.warnings.length)
+        setNotice(
+          plan.warnings
+            .slice(0, 3)
+            .map((item) => item.message)
+            .join(" "),
+        );
+    } catch (error) {
+      const summary = {
+        startedAt,
+        finishedAt: new Date().toISOString(),
+        status: "failed" as const,
+        created: 0,
+        updated: 0,
+        unchanged: 0,
+        skipped: 0,
+        warnings: 0,
+        errors: 1,
+        message:
+          error instanceof Error ? error.message : "Không thể đồng bộ Sheet.",
+      };
+      const next = {
+        ...data,
+        settings: {
+          ...data.settings,
+          sheetSync: { ...data.settings.sheetSync, lastRun: summary },
+        },
+      };
+      await saveData(next, data).catch(() => undefined);
+      setNotice(summary.message ?? "Không thể đồng bộ Sheet.");
+    } finally {
+      setSyncBusy(false);
+    }
+  }
+  async function fetchSheetSyncThroughWorker(
+    endpointUrl: string,
+    accessToken?: string,
+  ) {
+    if (typeof chrome === "undefined" || !chrome.runtime?.sendMessage)
+      return fetchSheetSync(endpointUrl, accessToken);
+    const result = await chrome.runtime.sendMessage({
+      type: "SHEET_SYNC_FETCH",
+      endpointUrl,
+      accessToken,
+    });
+    if (!result?.ok)
+      throw new Error(result?.message ?? "Không thể đọc Sheet endpoint.");
+    return validateSheetSyncResponse(result.data);
+  }
   const filtered = useMemo(
     () =>
       data.tasks
@@ -398,6 +539,7 @@ function App() {
     ["tasks", "Danh sách task", <Activity size={17} />],
     ["members", "Members", <Users size={17} />],
     ["settings", "Cài đặt nhắc nhở", <Settings2 size={17} />],
+    ["sheet-sync", "Đồng bộ Google Sheet", <RefreshCw size={17} />],
     ["backup", "Import / Export", <ArrowDownToLine size={17} />],
   ];
   return (
@@ -1110,6 +1252,146 @@ function App() {
                     Chrome chạy service worker theo lịch của trình duyệt. Để
                     nhận nhắc đúng giờ, extension cần được cài đặt và không bị
                     tắt.
+                  </div>
+                </section>
+              </div>
+            )}
+            {tab === "sheet-sync" && (
+              <div className="settings-stack">
+                <section className="panel settings-panel">
+                  <div className="section-head">
+                    <div>
+                      <h3>Google Sheet → Taskboard</h3>
+                      <p>
+                        Đồng bộ một chiều từ endpoint JSON của Apps Script vào
+                        dữ liệu local.
+                      </p>
+                    </div>
+                    <button
+                      className="button primary"
+                      disabled={syncBusy}
+                      onClick={() => void runSheetSync()}
+                    >
+                      <RefreshCw size={15} className={syncBusy ? "spin" : ""} />
+                      {syncBusy ? "Đang đọc Sheet..." : "Sync now"}
+                    </button>
+                  </div>
+                  <div className="setting-control">
+                    <label>
+                      <b>Endpoint URL</b>
+                      <small>
+                        URL trả về đúng schema trong docs/SHEET_SYNC.md.
+                      </small>
+                    </label>
+                    <input
+                      value={data.settings.sheetSync.endpointUrl}
+                      placeholder="https://script.google.com/macros/s/.../exec"
+                      onChange={(e) =>
+                        save({
+                          ...data,
+                          settings: {
+                            ...data.settings,
+                            sheetSync: {
+                              ...data.settings.sheetSync,
+                              endpointUrl: e.target.value,
+                            },
+                          },
+                        })
+                      }
+                    />
+                  </div>
+                  <div className="setting-control">
+                    <label>
+                      <b>Access token (tuỳ chọn)</b>
+                      <small>
+                        Chỉ lưu local; không ghi vào log hoặc payload task.
+                      </small>
+                    </label>
+                    <input
+                      type="password"
+                      value={data.settings.sheetSync.accessToken ?? ""}
+                      onChange={(e) =>
+                        save({
+                          ...data,
+                          settings: {
+                            ...data.settings,
+                            sheetSync: {
+                              ...data.settings.sheetSync,
+                              accessToken: e.target.value,
+                            },
+                          },
+                        })
+                      }
+                    />
+                  </div>
+                  <div className="setting-control">
+                    <label>
+                      <b>Tự sync khi mở Options</b>
+                      <small>
+                        Chạy cùng engine, có cooldown để tránh gọi lặp.
+                      </small>
+                    </label>
+                    <label className="switch">
+                      <input
+                        type="checkbox"
+                        checked={data.settings.sheetSync.autoSyncOnOptionsOpen}
+                        onChange={(e) =>
+                          save({
+                            ...data,
+                            settings: {
+                              ...data.settings,
+                              sheetSync: {
+                                ...data.settings.sheetSync,
+                                autoSyncOnOptionsOpen: e.target.checked,
+                              },
+                            },
+                          })
+                        }
+                      />
+                      <span />
+                    </label>
+                  </div>
+                  <div className="setting-control">
+                    <label>
+                      <b>Cooldown</b>
+                      <small>
+                        Khoảng cách tối thiểu giữa hai lần auto sync.
+                      </small>
+                    </label>
+                    <input
+                      className="number-input"
+                      type="number"
+                      min="5"
+                      max="1440"
+                      value={data.settings.sheetSync.cooldownMinutes}
+                      onChange={(e) =>
+                        save({
+                          ...data,
+                          settings: {
+                            ...data.settings,
+                            sheetSync: {
+                              ...data.settings.sheetSync,
+                              cooldownMinutes: Number(e.target.value),
+                            },
+                          },
+                        })
+                      }
+                    />
+                    <span>phút</span>
+                  </div>
+                  {syncPreview && (
+                    <div className="setting-note">{syncPreview}</div>
+                  )}
+                  {data.settings.sheetSync.lastRun && (
+                    <div className="setting-note">
+                      Lần cuối: {data.settings.sheetSync.lastRun.status} ·{" "}
+                      {data.settings.sheetSync.lastRun.updated} updated ·{" "}
+                      {data.settings.sheetSync.lastRun.warnings} warnings
+                    </div>
+                  )}
+                  <div className="setting-note">
+                    Row trùng identity hoặc lỗi mapping không ghi đè local.
+                    Trước mỗi lần apply, extension tạo backup local.
                   </div>
                 </section>
               </div>

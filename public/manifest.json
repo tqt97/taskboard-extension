@@ -6,6 +6,10 @@
   "description": "Quản lý task cá nhân nhanh gọn, lưu local, có nhắc lịch và backup.",
   "author": "TuanTQ",
   "permissions": ["storage", "alarms", "notifications"],
+  "host_permissions": [
+    "https://script.google.com/*",
+    "https://script.googleusercontent.com/*"
+  ],
   "background": { "service_worker": "background.js", "type": "module" },
   "action": {
     "default_title": "Mở Taskboard",

@@ -8,6 +8,7 @@ import {
 import { normalizeAppData } from "../lib/storage";
 import { nextSnoozeAt } from "../lib/reminder";
 import { getTaskSchedule } from "../lib/format";
+import { fetchSheetSync } from "../lib/sheet-sync";
 const DATA_KEY = "taskboard_data_v1";
 const TASKS_KEY = "taskboard_tasks_v1";
 const MEMBERS_KEY = "taskboard_members_v1";
@@ -191,6 +192,20 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === "OPEN_DASHBOARD") {
     chrome.tabs.create({ url: chrome.runtime.getURL("options.html") });
     sendResponse({ ok: true });
+    return true;
+  }
+  if (message?.type === "SHEET_SYNC_FETCH") {
+    void fetchSheetSync(message.endpointUrl, message.accessToken)
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((error) =>
+        sendResponse({
+          ok: false,
+          message:
+            error instanceof Error
+              ? error.message
+              : "Không thể đọc Sheet endpoint.",
+        }),
+      );
     return true;
   }
 });
