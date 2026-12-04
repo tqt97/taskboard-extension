@@ -376,7 +376,7 @@ export function TaskEditor({
           </label>
           <label className="field deadline-field">
             <span>
-              Deadline <small>(không bắt buộc)</small>
+              Deadline
             </span>
             <input
               type="datetime-local"
