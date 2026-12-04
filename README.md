@@ -72,6 +72,8 @@ Service worker tạo alarm tiếp theo từ các milestone đang bật, chỉ nh
 
 ## Tài liệu
 
+- [Google Sheet sync và mapping](docs/SHEET_SYNC.md)
+
 - [Hướng dẫn sử dụng chi tiết](docs/USER_GUIDE.md)
 - [Kiến trúc và dữ liệu](docs/ARCHITECTURE.md)
 - [Quyền riêng tư và dữ liệu](docs/PRIVACY.md)

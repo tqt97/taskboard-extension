@@ -35,3 +35,7 @@ Popup / Options → storage.ts → chrome.storage.local
 ## Lưu ý MV3
 
 Service worker có thể bị trình duyệt dừng bất kỳ lúc nào. Không dựa vào timer trong bộ nhớ; dùng `chrome.alarms`, khôi phục lịch khi install/startup và mỗi lần storage đổi. Notification OS phụ thuộc quyền hệ thống và trạng thái thiết bị.
+
+## Google Sheet sync
+
+The sync path is one-way: `Google Sheet → JSON endpoint → service worker → validate → map by externalId → preview/confirm → local storage`. Mapping and merge rules live in [SHEET_SYNC.md](SHEET_SYNC.md). The endpoint is intentionally outside the extension; the extension rejects invalid schema, unsafe URLs, duplicate identity and malformed records before mutating local data.

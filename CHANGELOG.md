@@ -9,6 +9,9 @@
 - Overdue, due-soon và reminder dùng milestone kế tiếp theo status; dữ liệu cũ
   `waiting_jp_confirm` được map sang `devup_review`.
 - Popup giữ filter theo member/trạng thái và sort theo ngày.
+- Thêm đồng bộ một chiều Google Sheet với stable identity, mapping field, preview/apply, backup local và auto-sync trong Options.
+- Lưu source metadata/raw fields để điều tra dữ liệu Sheet mà không ghi đè field do Taskboard sở hữu.
+- Bổ sung contract và mapping tại `docs/SHEET_SYNC.md`.
 
 ## [1.0.0] - 2026-12-03
 
