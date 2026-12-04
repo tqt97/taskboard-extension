@@ -190,7 +190,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
   if (message?.type === "OPEN_DASHBOARD") {
-    chrome.tabs.create({ url: chrome.runtime.getURL("options.html") });
+    const tab = message.tab === "sheet-sync" ? "sheet-sync" : "";
+    chrome.tabs.create({
+      url: `${chrome.runtime.getURL("options.html")}${tab ? `?tab=${tab}` : ""}`,
+    });
     sendResponse({ ok: true });
     return true;
   }

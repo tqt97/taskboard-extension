@@ -100,6 +100,13 @@ function App() {
       );
   }, []);
   useEffect(() => {
+    const requestedTab = new URLSearchParams(window.location.search).get("tab");
+    if (requestedTab === "sheet-sync") {
+      setTab("sheet-sync");
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  }, []);
+  useEffect(() => {
     if (!ready) return;
     const taskId = new URLSearchParams(window.location.search).get("task");
     if (taskId && data.tasks.some((task) => task.id === taskId)) {

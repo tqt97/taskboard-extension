@@ -6,16 +6,23 @@ import {
   LayoutDashboard,
   Moon,
   Plus,
+  RefreshCw,
   Search,
+  SlidersHorizontal,
   Sun,
+  Trash2,
   UserRound,
 } from "lucide-react";
 import { TaskEditor } from "../components/TaskEditor";
 import { TaskCard } from "../components/TaskCard";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { compareTasksByDate, getTaskSchedule } from "../lib/format";
-import { loadData, saveData } from "../lib/storage";
+import { loadData, saveBackupSnapshot, saveData } from "../lib/storage";
 import { AppData, EMPTY_DATA, STATUSES } from "../lib/types";
+import {
+  buildSheetSyncPlan,
+  validateSheetSyncResponse,
+} from "../lib/sheet-sync";
 import "../styles/app.css";
 function Popup() {
   const [confirmTask, setConfirmTask] = useState<AppData["tasks"][number]>();
@@ -32,8 +39,12 @@ function Popup() {
   const [editing, setEditing] = useState<string>();
   const [loadError, setLoadError] = useState("");
   const [saveError, setSaveError] = useState("");
-  const [deletedTask, setDeletedTask] = useState<AppData["tasks"][number]>();
+  const [deletedTasks, setDeletedTasks] = useState<AppData["tasks"][number][]>(
+    [],
+  );
   const [isDarkTheme, setIsDarkTheme] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [syncBusy, setSyncBusy] = useState(false);
   useEffect(() => {
     loadData()
       .then((d) => {
@@ -131,15 +142,84 @@ function Popup() {
     if (!confirmTask) return;
     const task = confirmTask;
     setConfirmTask(undefined);
-    setDeletedTask(task);
+    setDeletedTasks([task]);
     save({ ...data, tasks: data.tasks.filter((item) => item.id !== task.id) });
     setSaveError(`Đã xóa “${task.title}”. Bấm Hoàn tác để khôi phục.`);
   };
   const undoDelete = () => {
-    if (!deletedTask) return;
-    save({ ...data, tasks: [deletedTask, ...data.tasks] });
-    setDeletedTask(undefined);
-    setSaveError("Đã khôi phục task.");
+    if (!deletedTasks.length) return;
+    const existing = new Set(data.tasks.map((item) => item.id));
+    save({
+      ...data,
+      tasks: [
+        ...deletedTasks.filter((item) => !existing.has(item.id)),
+        ...data.tasks,
+      ],
+    });
+    setDeletedTasks([]);
+    setSaveError(`Đã khôi phục ${deletedTasks.length} task.`);
+  };
+  const deleteAllTasks = () => {
+    if (!data.tasks.length) return;
+    setConfirmTask(undefined);
+    if (!confirm(`Xóa toàn bộ ${data.tasks.length} task khỏi workspace?`))
+      return;
+    setDeletedTasks(data.tasks);
+    save({ ...data, tasks: [] });
+    setSaveError(
+      `Đã xóa toàn bộ ${data.tasks.length} task. Bấm Hoàn tác để khôi phục.`,
+    );
+  };
+  const openSheetSync = () => {
+    if (data.settings.sheetSync.endpointUrl.trim()) return;
+    window.alert(
+      "Chưa thiết lập Sheet endpoint. Hãy cấu hình trong trang quản lý.",
+    );
+    chrome.runtime.sendMessage({ type: "OPEN_DASHBOARD", tab: "sheet-sync" });
+  };
+  const syncSheet = async () => {
+    if (!data.settings.sheetSync.endpointUrl.trim()) {
+      openSheetSync();
+      return;
+    }
+    setSyncBusy(true);
+    try {
+      const result = await chrome.runtime.sendMessage({
+        type: "SHEET_SYNC_FETCH",
+        endpointUrl: data.settings.sheetSync.endpointUrl,
+        accessToken: data.settings.sheetSync.accessToken,
+      });
+      if (!result?.ok)
+        throw new Error(result?.message ?? "Không thể đọc Sheet endpoint.");
+      const plan = buildSheetSyncPlan(
+        data,
+        validateSheetSyncResponse(result.data),
+      );
+      const created = plan.changes.filter(
+        (item) => item.action === "create",
+      ).length;
+      const updated = plan.changes.filter(
+        (item) => item.action === "update",
+      ).length;
+      if (
+        !confirm(
+          `Sheet sync: tạo ${created}, cập nhật ${updated}, bỏ qua ${plan.skipped}. Apply?`,
+        )
+      )
+        return;
+      await saveBackupSnapshot(data);
+      await saveData(plan.data, data);
+      setData(await loadData());
+      setSaveError(`Đã sync Sheet: ${created} tạo, ${updated} cập nhật.`);
+    } catch (error) {
+      setSaveError(
+        error instanceof Error
+          ? error.message
+          : "Không thể đọc Sheet endpoint.",
+      );
+    } finally {
+      setSyncBusy(false);
+    }
   };
   const toggleTheme = () =>
     save({
@@ -158,6 +238,15 @@ function Popup() {
           <small>Việc cần làm, rõ ràng hơn</small>
         </div>
         <div className="popup-header-actions">
+          <button
+            className="icon-button"
+            title="Sync Google Sheet"
+            aria-label="Sync Google Sheet"
+            disabled={syncBusy}
+            onClick={() => void syncSheet()}
+          >
+            <RefreshCw size={17} className={syncBusy ? "spin" : ""} />
+          </button>
           <button
             className="icon-button"
             title="Mở trang quản lý"
@@ -240,54 +329,77 @@ function Popup() {
           <Plus size={15} />
           Tạo
         </button>
+        <button
+          className="icon-button popup-danger-action"
+          title="Xóa toàn bộ task"
+          aria-label="Xóa toàn bộ task"
+          disabled={!data.tasks.length}
+          onClick={deleteAllTasks}
+        >
+          <Trash2 size={15} />
+        </button>
       </div>
-      <div className="filter-row">
-        <select
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
-            setPage(1);
-          }}
+      <div className="filter-header">
+        <button
+          className="filter-toggle"
+          aria-expanded={filtersOpen}
+          onClick={() => setFiltersOpen((open) => !open)}
         >
-          <option value="all">Mọi trạng thái</option>
-          {STATUSES.map((s) => (
-            <option value={s.id} key={s.id}>
-              {s.label}
-            </option>
-          ))}
-        </select>
-        <select
-          value={member}
-          onChange={(e) => {
-            setMember(e.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="all">Mọi member</option>
-          {data.members.map((item) => (
-            <option value={item.id} key={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-        <select
-          value={sortBy}
-          onChange={(e) => {
-            setSortBy(e.target.value as typeof sortBy);
-            setPage(1);
-          }}
-        >
-          <option value="deadline">Deadline gần nhất</option>
-          <option value="receivedAt">Ngày nhận mới nhất</option>
-          <option value="startAt">Ngày bắt đầu gần nhất</option>
-          <option value="updatedAt">Cập nhật mới nhất</option>
-        </select>
+          <SlidersHorizontal size={14} />
+          {filtersOpen ? "Ẩn bộ lọc" : "Hiện bộ lọc"}
+        </button>
         <span className="result-count">{filtered.length} task</span>
       </div>
+      {filtersOpen && (
+        <div className="filter-row">
+          <select
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="all">Mọi trạng thái</option>
+            {STATUSES.map((s) => (
+              <option value={s.id} key={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+          <select
+            value={member}
+            onChange={(e) => {
+              setMember(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="all">Mọi member</option>
+            {data.members.map((item) => (
+              <option value={item.id} key={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+          <select
+            value={sortBy}
+            onChange={(e) => {
+              setSortBy(e.target.value as typeof sortBy);
+              setPage(1);
+            }}
+          >
+            <option value="deadline">Deadline gần nhất</option>
+            <option value="receivedAt">Ngày nhận mới nhất</option>
+            <option value="startAt">Ngày bắt đầu gần nhất</option>
+            <option value="updatedAt">Cập nhật mới nhất</option>
+          </select>
+        </div>
+      )}
       {saveError && (
         <div className="notice" role="alert">
           {saveError}
-          {deletedTask && <button onClick={undoDelete}>Hoàn tác</button>}
+          {deletedTasks.length > 0 && (
+            <button onClick={undoDelete}>Hoàn tác</button>
+          )}
         </div>
       )}
       <main className="popup-tasks">
