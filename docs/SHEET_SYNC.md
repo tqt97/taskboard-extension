@@ -13,7 +13,7 @@ Endpoint phải trả về `schemaVersion: 1`, `source.provider: "google-sheets"
 - `B, O, P, G`: `receivedAt`, `startAt`, `devup`, `release`; date-only mặc định `12:00` theo timezone response.
 - `M`: `Low`, `Medium`, `High` → priority.
 - `N`: `Translating → in_progress`, `Estimating → todo`, `In progress → in_progress`, `Dev up - Request SR → dev_up`, `Fix SR → fix_sr`, `QA → review`, `Fix request → fix_bug`, `STG-Release/STG - Release → staging_up`, `Waiting action plan/Waiting Action plan/Pending → todo`, `JP confirm → devup_review`, `Done → done`. Casing và khoảng trắng quanh dấu `-` được normalize.
-- `R`: PIC phân tách bằng comma/semicolon/newline và match member exact sau normalize whitespace/case.
+- `R`: PIC phân tách bằng comma/semicolon/newline và match member exact sau normalize whitespace/case. `all/All/ALL` gán toàn bộ member có status `active`; member `inactive` không được chọn.
 - `S`: `SMALL/MIDDLE/BIG → small/medium/large`; `All` không ép size.
 - `T`: parse `160h`, `8 h` hoặc số; giữ `actualTimeRaw` để trace.
 - `Q`: `sourceNote`, không ghi đè `note` local.

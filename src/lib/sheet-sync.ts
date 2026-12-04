@@ -224,24 +224,31 @@ function mapRecord(
     warnings.push(`Priority chưa có mapping: ${rawPriority}.`);
   const rawSize = text(values.taskType);
   const taskSize = sizeMap[key(rawSize)] ?? current?.taskSize ?? "medium";
-  const picNames = splitNames(text(values.picDev));
+  const rawPic = text(values.picDev);
+  const allActiveMembers = /^all$/i.test(rawPic);
+  const picNames = allActiveMembers ? [] : splitNames(rawPic);
   const memberMap = new Map(
     members.map((member) => [key(member.name), member]),
   );
   const missingNames = picNames.filter((name) => !memberMap.has(key(name)));
-  const memberIds = picNames.map((name) => {
-    const found = memberMap.get(key(name));
-    if (found) return found.id;
-    const placeholder: Member = {
-      id: uid(),
-      name,
-      color: "#6778e8",
-      createdAt: new Date().toISOString(),
-    };
-    members.push(placeholder);
-    memberMap.set(key(name), placeholder);
-    return placeholder.id;
-  });
+  const memberIds = allActiveMembers
+    ? members
+        .filter((member) => member.status !== "inactive")
+        .map((member) => member.id)
+    : picNames.map((name) => {
+        const found = memberMap.get(key(name));
+        if (found) return found.id;
+        const placeholder: Member = {
+          id: uid(),
+          name,
+          color: "#6778e8",
+          status: "active",
+          createdAt: new Date().toISOString(),
+        };
+        members.push(placeholder);
+        memberMap.set(key(name), placeholder);
+        return placeholder.id;
+      });
   if (missingNames.length)
     warnings.push(`Đã tạo placeholder member: ${missingNames.join(", ")}.`);
   const receivedAt = parseDate(values.receivedDate, response.source.timeZone);
@@ -286,7 +293,7 @@ function mapRecord(
     priority,
     status: statusMap[key(rawStatus)] ?? status,
     taskSize,
-    memberIds: picNames.length ? memberIds : (current?.memberIds ?? []),
+    memberIds: rawPic ? memberIds : (current?.memberIds ?? []),
     receivedAt: receivedAt ?? current?.receivedAt,
     startAt: startAt ?? current?.startAt,
     devup: devup ?? current?.devup,

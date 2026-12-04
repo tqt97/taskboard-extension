@@ -61,6 +61,7 @@ function normalizeMember(value: unknown, fallbackIndex: number): Member | null {
         : ["#6778e8", "#29a785", "#e58c48", "#cf5d76", "#8c68c7"][
             fallbackIndex % 5
           ],
+    status: value.status === "inactive" ? "inactive" : "active",
     createdAt: validDate(value.createdAt)
       ? value.createdAt
       : new Date().toISOString(),
@@ -292,7 +293,7 @@ function normalizeSettings(value: unknown): AppData["settings"] {
       : DEFAULT_SETTINGS.displayName;
   const pageSize =
     typeof source.pageSize === "number" &&
-    [5, 8, 10, 20, 50].includes(source.pageSize)
+    [3, 5, 8, 10, 20, 50].includes(source.pageSize)
       ? source.pageSize
       : DEFAULT_SETTINGS.pageSize;
   return {

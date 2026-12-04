@@ -105,7 +105,7 @@ function Popup() {
         .sort((a, b) => compareTasksByDate(a, b, sortBy)),
     [data, query, status, member, sortBy],
   );
-  const limit = 3;
+  const limit = data.settings.pageSize || 8;
   const pages = Math.max(1, Math.ceil(filtered.length / limit));
   useEffect(() => {
     setPage((current) => Math.max(1, Math.min(current, pages)));
@@ -374,11 +374,13 @@ function Popup() {
             }}
           >
             <option value="all">Mọi member</option>
-            {data.members.map((item) => (
-              <option value={item.id} key={item.id}>
-                {item.name}
-              </option>
-            ))}
+            {data.members
+              .filter((item) => item.status !== "inactive")
+              .map((item) => (
+                <option value={item.id} key={item.id}>
+                  {item.name}
+                </option>
+              ))}
           </select>
           <select
             value={sortBy}
@@ -391,6 +393,26 @@ function Popup() {
             <option value="receivedAt">Ngày nhận mới nhất</option>
             <option value="startAt">Ngày bắt đầu gần nhất</option>
             <option value="updatedAt">Cập nhật mới nhất</option>
+          </select>
+          <select
+            value={data.settings.pageSize}
+            aria-label="Số task mỗi trang"
+            onChange={(e) => {
+              setPage(1);
+              save({
+                ...data,
+                settings: {
+                  ...data.settings,
+                  pageSize: Number(e.target.value),
+                },
+              });
+            }}
+          >
+            {[3, 5, 8, 10, 20].map((size) => (
+              <option value={size} key={size}>
+                {size} task/trang
+              </option>
+            ))}
           </select>
         </div>
       )}

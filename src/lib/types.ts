@@ -50,6 +50,7 @@ export interface Member {
   id: string;
   name: string;
   color: string;
+  status: "active" | "inactive";
   createdAt: string;
 }
 export interface Task {

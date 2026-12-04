@@ -113,6 +113,35 @@ describe("taskboard data boundaries", () => {
     expect(plan.data.tasks[0].status).toBe("staging_up");
     expect(plan.warnings).toHaveLength(0);
   });
+
+  it("assigns Sheet PIC All to active members only", () => {
+    const plan = buildSheetSyncPlan(
+      normalizeAppData({
+        members: [
+          { id: "active", name: "Active", status: "active" },
+          { id: "inactive", name: "Inactive", status: "inactive" },
+        ],
+      }),
+      {
+        schemaVersion: 1,
+        source: {
+          provider: "google-sheets",
+          spreadsheetId: "sheet",
+          sheetId: 0,
+          sheetName: "Task 2026",
+          timeZone: "Asia/Saigon",
+        },
+        generatedAt: "2026-12-04T00:00:00.000Z",
+        records: [
+          {
+            rowNumber: 12,
+            values: { pjBacklog: "MENSQZIN-12", picDev: "ALL" },
+          },
+        ],
+      },
+    );
+    expect(plan.data.tasks[0].memberIds).toEqual(["active"]);
+  });
   it("normalizes legacy and invalid data without dropping valid records", () => {
     const data = normalizeAppData({
       members: [

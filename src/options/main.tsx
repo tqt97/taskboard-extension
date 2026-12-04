@@ -551,6 +551,7 @@ function App() {
             color: ["#6778e8", "#29a785", "#e58c48", "#cf5d76", "#8c68c7"][
               data.members.length % 5
             ],
+            status: "active",
             createdAt: new Date().toISOString(),
           },
         ],
@@ -1096,6 +1097,28 @@ function App() {
                             task đang mở
                           </small>
                         </div>
+                        <select
+                          className="member-status-select"
+                          value={m.status}
+                          aria-label={`Trạng thái ${m.name}`}
+                          onChange={(e) =>
+                            save({
+                              ...data,
+                              members: data.members.map((member) =>
+                                member.id === m.id
+                                  ? {
+                                      ...member,
+                                      status: e.target.value as
+                                        "active" | "inactive",
+                                    }
+                                  : member,
+                              ),
+                            })
+                          }
+                        >
+                          <option value="active">Active</option>
+                          <option value="inactive">Inactive</option>
+                        </select>
                         <button
                           className="button secondary member-edit"
                           type="button"
@@ -1293,7 +1316,7 @@ function App() {
                         })
                       }
                     >
-                      {[5, 8, 10, 20, 50].map((n) => (
+                      {[3, 5, 8, 10, 20, 50].map((n) => (
                         <option key={n} value={n}>
                           {n} task
                         </option>

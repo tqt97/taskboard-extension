@@ -66,6 +66,7 @@ export function parseImport(
         ...m,
         name: m.name.trim(),
         color: typeof m.color === "string" ? m.color : "#6778e8",
+        status: m.status === "inactive" ? "inactive" : "active",
         createdAt:
           typeof m.createdAt === "string"
             ? m.createdAt

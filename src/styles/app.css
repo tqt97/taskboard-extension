@@ -1498,6 +1498,15 @@ a {
   font-size: 10px;
   color: #999eac;
 }
+.member-status-select {
+  height: 31px;
+  border: 1px solid #e7e9ef;
+  border-radius: 7px;
+  background: #fff;
+  color: #62697b;
+  padding: 0 7px;
+  font-size: 10px;
+}
 .danger-ghost {
   background: white;
   border: 1px solid #f1dfe1;
