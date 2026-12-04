@@ -19,7 +19,7 @@ const CONFIG = {
   timeZone: "Asia/Saigon",
   maxRecords: 5000,
   maxCellChars: 5000,
-  maxResponseChars: 2_000_000,
+  maxResponseChars: 2000000,
 };
 
 const STATUS_VALUES = [
