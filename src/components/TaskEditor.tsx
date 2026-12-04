@@ -61,6 +61,10 @@ export function TaskEditor({
   const [error, setError] = useState("");
   const [copiedLink, setCopiedLink] = useState<string>();
   const modalRef = useRef<HTMLFormElement>(null);
+  const selectableMembers = members.filter(
+    (member) =>
+      member.status !== "inactive" || value.memberIds.includes(member.id),
+  );
   const isDirty = () =>
     JSON.stringify(value) !== initialSnapshot.current ||
     JSON.stringify(checklistItems) !== JSON.stringify(draft.checklist) ||
@@ -421,8 +425,8 @@ export function TaskEditor({
         <div className="field">
           <span>Thành viên</span>
           <div className="member-picker">
-            {members.length ? (
-              members.map((m) => (
+            {selectableMembers.length ? (
+              selectableMembers.map((m) => (
                 <button
                   type="button"
                   key={m.id}
@@ -444,7 +448,8 @@ export function TaskEditor({
               ))
             ) : (
               <small className="muted">
-                Chưa có thành viên. Thêm trong phần Cài đặt.
+                Chưa có thành viên đang hoạt động. Thêm hoặc kích hoạt trong
+                phần Cài đặt.
               </small>
             )}
           </div>
