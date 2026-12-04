@@ -408,8 +408,18 @@ export async function fetchSheetSync(
   const url = new URL(endpointUrl);
   if (accessToken) url.searchParams.set("token", accessToken);
   const response = await fetch(url.toString());
+  const body = await response.text();
   if (!response.ok)
-    throw new Error(`Sheet endpoint trả về HTTP ${response.status}.`);
-  const raw = await response.json();
+    throw new Error(
+      `Sheet endpoint trả về HTTP ${response.status} (${response.url}). ${body.slice(0, 180)}`,
+    );
+  let raw: unknown;
+  try {
+    raw = JSON.parse(body);
+  } catch {
+    throw new Error(
+      `Sheet endpoint không trả JSON (${response.url}). Có thể Web app đang yêu cầu Google login hoặc deployment chưa để Anyone. Response: ${body.slice(0, 180)}`,
+    );
+  }
   return validateSheetSyncResponse(raw);
 }

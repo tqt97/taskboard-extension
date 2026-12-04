@@ -65,7 +65,7 @@ Nếu đã đặt token, extension gửi token qua query parameter `token`. Toke
 1. Chọn **Deploy → New deployment**.
 2. Chọn loại **Web app**.
 3. `Execute as`: **Me**.
-4. `Who has access`: chọn theo chính sách dữ liệu nội bộ. Nếu endpoint cần được extension gọi mà không đăng nhập cùng tài khoản Google, quyền anonymous/link access phải được cho phép; khi đó luôn dùng `TASKBOARD_SYNC_TOKEN`.
+4. `Who has access`: chọn **Anyone** nếu extension phải gọi endpoint mà không dùng Google login. Không chọn **Anyone with Google account** cho trường hợp này: browser có thể mở được vì đang đăng nhập, nhưng service worker của extension không có Google session. Khi mở anonymous, luôn dùng `TASKBOARD_SYNC_TOKEN`.
 5. Bấm **Deploy** và cấp quyền Google khi được hỏi.
 6. Copy URL kết thúc bằng `/exec`. Không dùng URL `/dev` vì đó là URL thử nghiệm dành cho editor.
 
