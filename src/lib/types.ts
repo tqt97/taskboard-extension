@@ -82,6 +82,46 @@ export interface Task {
   };
   createdAt: string;
   updatedAt: string;
+  source?: TaskSource;
+  actualTimeHours?: number;
+  actualTimeRaw?: string;
+  sourceNote?: string;
+  sourceReferences?: { label: string; value: string }[];
+}
+export interface TaskSource {
+  system: "google_sheets";
+  spreadsheetId: string;
+  sheetId: number;
+  externalId: string;
+  rowNumber?: number;
+  sourceHash?: string;
+  syncedAt?: string;
+  rawStatus?: string;
+  rawPriority?: string;
+  rawTaskType?: string;
+  sourceFields?: Record<string, string | null>;
+  mappingVersion: 1;
+  identityConfidence?: "high" | "low";
+}
+export interface SheetSyncSettings {
+  endpointUrl: string;
+  accessToken?: string;
+  autoSyncOnOptionsOpen: boolean;
+  cooldownMinutes: number;
+  lastRun?: SyncRunSummary;
+}
+export interface SyncRunSummary {
+  startedAt: string;
+  finishedAt?: string;
+  status: "success" | "partial" | "failed";
+  created: number;
+  updated: number;
+  unchanged: number;
+  skipped: number;
+  warnings: number;
+  errors: number;
+  sourceGeneratedAt?: string;
+  message?: string;
 }
 export interface ReminderRule {
   enabled: boolean;
@@ -95,6 +135,7 @@ export interface Settings {
   pageSize: number;
   backupEnabled: boolean;
   theme: "light" | "dark" | "system";
+  sheetSync: SheetSyncSettings;
 }
 export interface AppData {
   schemaVersion: 1;
@@ -155,6 +196,11 @@ export const DEFAULT_SETTINGS: Settings = {
   pageSize: 8,
   backupEnabled: true,
   theme: "light",
+  sheetSync: {
+    endpointUrl: "",
+    autoSyncOnOptionsOpen: false,
+    cooldownMinutes: 30,
+  },
 };
 export const EMPTY_DATA: AppData = {
   schemaVersion: 1,

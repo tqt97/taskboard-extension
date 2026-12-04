@@ -14,8 +14,83 @@ import { normalizeAppData } from "../src/lib/storage";
 import { parseImport, toCsv } from "../src/lib/transfer";
 import { nextSnoozeAt } from "../src/lib/reminder";
 import { EMPTY_DATA } from "../src/lib/types";
+import { buildSheetSyncPlan } from "../src/lib/sheet-sync";
 
 describe("taskboard data boundaries", () => {
+  it("maps a Sheet snapshot by stable ticket identity and preserves local fields", () => {
+    const current = normalizeAppData({
+      members: [{ id: "m1", name: "Kieu" }],
+      tasks: [
+        {
+          id: "local",
+          title: "Old",
+          note: "local note",
+          checklist: [{ id: "c", text: "keep", done: true }],
+          source: {
+            system: "google_sheets",
+            spreadsheetId: "sheet",
+            sheetId: 0,
+            externalId: "gs:sheet:0:MENSQZIN-1",
+            mappingVersion: 1,
+          },
+        },
+      ],
+    });
+    const plan = buildSheetSyncPlan(current, {
+      schemaVersion: 1,
+      source: {
+        provider: "google-sheets",
+        spreadsheetId: "sheet",
+        sheetId: 0,
+        sheetName: "Task 2026",
+        timeZone: "Asia/Saigon",
+      },
+      generatedAt: "2026-12-04T00:00:00.000Z",
+      records: [
+        {
+          rowNumber: 8,
+          values: {
+            pjBacklog: "MENSQZIN-1",
+            taskNameVi: "New task",
+            status: "Dev up - Request SR",
+            receivedDate: "2026/12/04",
+            picDev: "Kieu",
+          },
+        },
+      ],
+    });
+    expect(plan.changes[0].action).toBe("update");
+    expect(plan.data.tasks[0].id).toBe("local");
+    expect(plan.data.tasks[0].status).toBe("dev_up");
+    expect(plan.data.tasks[0].note).toBe("local note");
+    expect(plan.data.tasks[0].checklist[0].text).toBe("keep");
+  });
+
+  it("skips duplicate Sheet identities instead of overwriting local data twice", () => {
+    const plan = buildSheetSyncPlan(EMPTY_DATA, {
+      schemaVersion: 1,
+      source: {
+        provider: "google-sheets",
+        spreadsheetId: "sheet",
+        sheetId: 0,
+        sheetName: "Task 2026",
+        timeZone: "Asia/Saigon",
+      },
+      generatedAt: "2026-12-04T00:00:00.000Z",
+      records: [
+        {
+          rowNumber: 8,
+          values: { pjBacklog: "MENSQZIN-1", taskNameVi: "One" },
+        },
+        {
+          rowNumber: 9,
+          values: { pjBacklog: "MENSQZIN-1", taskNameVi: "Two" },
+        },
+      ],
+    });
+    expect(plan.data.tasks).toHaveLength(1);
+    expect(plan.conflicts).toBe(1);
+  });
   it("normalizes legacy and invalid data without dropping valid records", () => {
     const data = normalizeAppData({
       members: [

@@ -91,6 +91,16 @@ function normalizeTask(
         ? value.deadline
         : null;
   if (!title || deadline === null) return null;
+  const source = isRecord(value.source) ? value.source : undefined;
+  const sourceFields: Record<string, string | null> | undefined = isRecord(
+    source?.sourceFields,
+  )
+    ? Object.fromEntries(
+        Object.entries(source.sourceFields).flatMap(([key, field]) =>
+          typeof field === "string" || field === null ? [[key, field]] : [],
+        ),
+      )
+    : undefined;
   return {
     id:
       typeof value.id === "string" && value.id
@@ -184,6 +194,71 @@ function normalizeTask(
     updatedAt: validDate(value.updatedAt)
       ? value.updatedAt
       : new Date().toISOString(),
+    actualTimeHours:
+      typeof value.actualTimeHours === "number" &&
+      Number.isFinite(value.actualTimeHours) &&
+      value.actualTimeHours >= 0
+        ? value.actualTimeHours
+        : undefined,
+    actualTimeRaw:
+      typeof value.actualTimeRaw === "string"
+        ? value.actualTimeRaw.slice(0, 120)
+        : undefined,
+    sourceNote:
+      typeof value.sourceNote === "string"
+        ? value.sourceNote.slice(0, 5000)
+        : undefined,
+    sourceReferences: Array.isArray(value.sourceReferences)
+      ? value.sourceReferences
+          .filter(
+            (item): item is Record<string, unknown> =>
+              isRecord(item) &&
+              typeof item.label === "string" &&
+              typeof item.value === "string",
+          )
+          .slice(0, 50)
+          .map((item) => ({
+            label: String(item.label).slice(0, 80),
+            value: String(item.value).slice(0, 1000),
+          }))
+      : undefined,
+    source:
+      source?.system === "google_sheets" &&
+      typeof source.spreadsheetId === "string" &&
+      typeof source.sheetId === "number" &&
+      typeof source.externalId === "string"
+        ? {
+            system: "google_sheets" as const,
+            spreadsheetId: source.spreadsheetId.slice(0, 200),
+            sheetId: source.sheetId,
+            externalId: source.externalId.slice(0, 300),
+            rowNumber:
+              typeof source.rowNumber === "number"
+                ? source.rowNumber
+                : undefined,
+            sourceHash:
+              typeof source.sourceHash === "string"
+                ? source.sourceHash
+                : undefined,
+            syncedAt: validDate(source.syncedAt) ? source.syncedAt : undefined,
+            rawStatus:
+              typeof source.rawStatus === "string"
+                ? source.rawStatus.slice(0, 120)
+                : undefined,
+            rawPriority:
+              typeof source.rawPriority === "string"
+                ? source.rawPriority.slice(0, 120)
+                : undefined,
+            rawTaskType:
+              typeof source.rawTaskType === "string"
+                ? source.rawTaskType.slice(0, 120)
+                : undefined,
+            sourceFields,
+            mappingVersion: 1 as const,
+            identityConfidence:
+              source.identityConfidence === "low" ? "low" : "high",
+          }
+        : undefined,
   };
 }
 
@@ -234,6 +309,35 @@ function normalizeSettings(value: unknown): AppData["settings"] {
     theme: validThemes.has(source.theme as AppData["settings"]["theme"])
       ? (source.theme as AppData["settings"]["theme"])
       : DEFAULT_SETTINGS.theme,
+    sheetSync: {
+      endpointUrl:
+        isRecord(source.sheetSync) &&
+        typeof source.sheetSync.endpointUrl === "string"
+          ? source.sheetSync.endpointUrl.slice(0, 1000)
+          : DEFAULT_SETTINGS.sheetSync.endpointUrl,
+      accessToken:
+        isRecord(source.sheetSync) &&
+        typeof source.sheetSync.accessToken === "string"
+          ? source.sheetSync.accessToken.slice(0, 1000)
+          : undefined,
+      autoSyncOnOptionsOpen:
+        isRecord(source.sheetSync) &&
+        typeof source.sheetSync.autoSyncOnOptionsOpen === "boolean"
+          ? source.sheetSync.autoSyncOnOptionsOpen
+          : DEFAULT_SETTINGS.sheetSync.autoSyncOnOptionsOpen,
+      cooldownMinutes:
+        isRecord(source.sheetSync) &&
+        typeof source.sheetSync.cooldownMinutes === "number" &&
+        source.sheetSync.cooldownMinutes >= 5 &&
+        source.sheetSync.cooldownMinutes <= 1440
+          ? source.sheetSync.cooldownMinutes
+          : DEFAULT_SETTINGS.sheetSync.cooldownMinutes,
+      lastRun:
+        isRecord(source.sheetSync) && isRecord(source.sheetSync.lastRun)
+          ? (source.sheetSync
+              .lastRun as unknown as AppData["settings"]["sheetSync"]["lastRun"])
+          : undefined,
+    },
   };
 }
 
@@ -386,4 +490,18 @@ export async function readBackups(): Promise<BackupSnapshot[]> {
     }))
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
     .slice(0, 10);
+}
+
+export async function saveBackupSnapshot(data: AppData): Promise<void> {
+  const current = await readBackups();
+  const snapshot = {
+    date: new Date().toISOString(),
+    data: structuredClone(data),
+  };
+  const next = [
+    snapshot,
+    ...current.filter((item) => item.date !== snapshot.date),
+  ].slice(0, 10);
+  if (isExtension) await chrome.storage.local.set({ [BACKUP_KEY]: next });
+  else localStorage.setItem(BACKUP_KEY, JSON.stringify(next));
 }

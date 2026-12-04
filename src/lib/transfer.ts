@@ -144,6 +144,18 @@ export function parseImport(
       devup: typeof row.devup === "string" ? row.devup : undefined,
       staging: typeof row.staging === "string" ? row.staging : undefined,
       release: typeof row.release === "string" ? row.release : undefined,
+      actualTimeHours:
+        typeof row.actualTimeHours === "number"
+          ? row.actualTimeHours
+          : undefined,
+      actualTimeRaw:
+        typeof row.actualTimeRaw === "string" ? row.actualTimeRaw : undefined,
+      sourceNote:
+        typeof row.sourceNote === "string" ? row.sourceNote : undefined,
+      sourceReferences: Array.isArray(row.sourceReferences)
+        ? row.sourceReferences
+        : undefined,
+      source: row.source,
       links: normalizeLinks(row.links),
       createdAt:
         typeof row.createdAt === "string"
