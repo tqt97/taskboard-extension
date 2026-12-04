@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Taskboard — Local Task Manager",
+  "short_name": "Taskboard",
+  "version": "1.0.0",
+  "description": "Quản lý task cá nhân nhanh gọn, lưu local, có nhắc lịch và backup.",
+  "author": "TuanTQ",
+  "permissions": ["storage", "alarms", "notifications"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": {
+    "default_title": "Mở Taskboard",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "options_page": "options.html"
+}
