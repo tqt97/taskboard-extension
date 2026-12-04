@@ -601,7 +601,7 @@ function App() {
             >
               {icon}
               <span>{label}</span>
-              {id === "tasks" && <small>{open.length}</small>}
+              {id === "tasks" && <small>{data.tasks.length}</small>}
             </button>
           ))}
         </nav>
