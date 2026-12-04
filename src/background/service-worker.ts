@@ -202,8 +202,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           ok: false,
           message:
             error instanceof Error
-              ? error.message
-              : "Không thể đọc Sheet endpoint.",
+              ? `${error.name}: ${error.message}`
+              : String(error),
         }),
       );
     return true;
