@@ -1320,6 +1320,62 @@ a {
 .task-list-panel {
   padding: 17px;
 }
+.bulk-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  margin: 12px 0 4px;
+  padding: 8px 10px;
+  border: 1px solid #e8eaf1;
+  border-radius: 9px;
+  background: #fafaff;
+}
+.bulk-select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #596078;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.bulk-select-all input,
+.task-select-checkbox input {
+  accent-color: #6159e8;
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+.bulk-count {
+  color: #9499aa;
+  font-size: 11px;
+}
+.bulk-delete-button {
+  margin-left: auto;
+  height: 32px;
+  padding: 0 10px;
+}
+.selectable-task {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 7px;
+  align-items: start;
+  margin-top: 10px;
+}
+.task-select-checkbox {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  padding-top: 2px;
+}
+:root[data-theme="dark"] .bulk-actions {
+  border-color: #30354a;
+  background: #252a41;
+}
+:root[data-theme="dark"] .bulk-select-all {
+  color: #d7daea;
+}
 .task-list-toolbar {
   display: flex;
   gap: 9px;
@@ -2245,6 +2301,16 @@ a {
   }
   .display-name-input {
     width: 48%;
+  }
+  .bulk-actions {
+    flex-wrap: wrap;
+  }
+  .bulk-delete-button {
+    margin-left: 0;
+  }
+  .selectable-task {
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 4px;
   }
   .member-row {
     align-items: flex-start;

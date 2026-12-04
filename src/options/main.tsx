@@ -80,7 +80,8 @@ function App() {
   const [importMode, setImportMode] = useState<"merge" | "replace">("merge");
   const [loadError, setLoadError] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(true);
-  const [deletedTask, setDeletedTask] = useState<Task>();
+  const [deletedTasks, setDeletedTasks] = useState<Task[]>([]);
+  const [selectedTaskIds, setSelectedTaskIds] = useState<string[]>([]);
   const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest>();
   const [syncBusy, setSyncBusy] = useState(false);
   const [syncPreview, setSyncPreview] = useState("");
@@ -126,7 +127,7 @@ function App() {
     if (!notice) return;
     const timer = window.setTimeout(() => {
       setNotice("");
-      setDeletedTask(undefined);
+      setDeletedTasks([]);
     }, 5000);
     return () => window.clearTimeout(timer);
   }, [notice]);
@@ -325,6 +326,9 @@ function App() {
     setPage((current) => Math.max(1, Math.min(current, pages)));
   }, [pages]);
   const visible = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const allVisibleSelected =
+    visible.length > 0 &&
+    visible.every((task) => selectedTaskIds.includes(task.id));
   const open = data.tasks.filter((t) => t.status !== "done" && !t.archivedAt);
   const dueSoon = open.filter((t) => {
     const schedule = getTaskSchedule(t);
@@ -356,12 +360,37 @@ function App() {
       confirmLabel: "Xóa task",
       onConfirm: () => {
         setConfirmRequest(undefined);
-        setDeletedTask(task);
+        setDeletedTasks([task]);
+        setSelectedTaskIds((ids) => ids.filter((id) => id !== task.id));
         save({
           ...data,
           tasks: data.tasks.filter((item) => item.id !== task.id),
         });
         setNotice(`Đã xóa “${task.title}”.`);
+      },
+    });
+  };
+  const deleteSelectedTasks = () => {
+    const tasks = data.tasks.filter((task) =>
+      selectedTaskIds.includes(task.id),
+    );
+    if (!tasks.length) return;
+    setConfirmRequest({
+      title: `Xóa ${tasks.length} task?`,
+      message:
+        "Các task đã chọn sẽ bị xóa khỏi workspace. Bạn vẫn có thể hoàn tác ngay sau đó.",
+      confirmLabel: `Xóa ${tasks.length} task`,
+      onConfirm: () => {
+        setConfirmRequest(undefined);
+        setDeletedTasks(tasks);
+        setSelectedTaskIds([]);
+        save({
+          ...data,
+          tasks: data.tasks.filter(
+            (task) => !selectedTaskIds.includes(task.id),
+          ),
+        });
+        setNotice(`Đã xóa ${tasks.length} task.`);
       },
     });
   };
@@ -431,10 +460,17 @@ function App() {
       ),
     });
   const undoDelete = () => {
-    if (!deletedTask) return;
-    save({ ...data, tasks: [deletedTask, ...data.tasks] });
-    setDeletedTask(undefined);
-    setNotice("Đã khôi phục task.");
+    if (!deletedTasks.length) return;
+    const existing = new Set(data.tasks.map((task) => task.id));
+    save({
+      ...data,
+      tasks: [
+        ...deletedTasks.filter((task) => !existing.has(task.id)),
+        ...data.tasks,
+      ],
+    });
+    setDeletedTasks([]);
+    setNotice(`Đã khôi phục ${deletedTasks.length} task.`);
   };
   const exportJson = () =>
     download(
@@ -609,7 +645,9 @@ function App() {
           <div className="notice">
             <Check size={15} />
             {notice}
-            {deletedTask && <button onClick={undoDelete}>Hoàn tác</button>}
+            {deletedTasks.length > 0 && (
+              <button onClick={undoDelete}>Hoàn tác</button>
+            )}
             <button onClick={() => setNotice("")}>Đóng</button>
           </div>
         )}
@@ -883,24 +921,78 @@ function App() {
                     <span className="result-count">{filtered.length} task</span>
                   </div>
                 )}
+                {visible.length > 0 && (
+                  <div
+                    className="bulk-actions"
+                    role="toolbar"
+                    aria-label="Thao tác nhiều task"
+                  >
+                    <label className="bulk-select-all">
+                      <input
+                        type="checkbox"
+                        checked={allVisibleSelected}
+                        onChange={(event) => {
+                          const ids = visible.map((task) => task.id);
+                          setSelectedTaskIds((current) =>
+                            event.target.checked
+                              ? [...new Set([...current, ...ids])]
+                              : current.filter((id) => !ids.includes(id)),
+                          );
+                        }}
+                      />
+                      <span>Chọn trang này</span>
+                    </label>
+                    <span className="bulk-count">
+                      {selectedTaskIds.length
+                        ? `Đã chọn ${selectedTaskIds.length} task`
+                        : "Chưa chọn task"}
+                    </span>
+                    <button
+                      className="button danger-ghost bulk-delete-button"
+                      type="button"
+                      disabled={!selectedTaskIds.length}
+                      onClick={deleteSelectedTasks}
+                    >
+                      <Trash2 size={15} />
+                      Xóa đã chọn
+                    </button>
+                  </div>
+                )}
                 {visible.length ? (
                   visible.map((t) => (
-                    <TaskCard
-                      key={t.id}
-                      task={t}
-                      members={data.members}
-                      timezone={data.settings.timezone}
-                      onEdit={() => {
-                        setEditing(t.id);
-                        setEditor(true);
-                      }}
-                      onDelete={() => {
-                        deleteTask(t);
-                      }}
-                      onArchive={() => archiveTask(t)}
-                      onSnooze={() => snoozeTask(t)}
-                      onToggleChecklist={(itemId) => toggleChecklist(t, itemId)}
-                    />
+                    <div className="selectable-task" key={t.id}>
+                      <label className="task-select-checkbox">
+                        <input
+                          type="checkbox"
+                          checked={selectedTaskIds.includes(t.id)}
+                          aria-label={`Chọn task ${t.title}`}
+                          onChange={(event) =>
+                            setSelectedTaskIds((current) =>
+                              event.target.checked
+                                ? [...current, t.id]
+                                : current.filter((id) => id !== t.id),
+                            )
+                          }
+                        />
+                      </label>
+                      <TaskCard
+                        task={t}
+                        members={data.members}
+                        timezone={data.settings.timezone}
+                        onEdit={() => {
+                          setEditing(t.id);
+                          setEditor(true);
+                        }}
+                        onDelete={() => {
+                          deleteTask(t);
+                        }}
+                        onArchive={() => archiveTask(t)}
+                        onSnooze={() => snoozeTask(t)}
+                        onToggleChecklist={(itemId) =>
+                          toggleChecklist(t, itemId)
+                        }
+                      />
+                    </div>
                   ))
                 ) : (
                   <div className="empty-state">
