@@ -76,6 +76,7 @@ const statusMap: Record<string, Status> = {
   qa: "review",
   "fix request": "fix_bug",
   "stg-release": "staging_up",
+  "stg - release": "staging_up",
   "waiting action plan": "todo",
   "jp confirm": "devup_review",
   pending: "todo",

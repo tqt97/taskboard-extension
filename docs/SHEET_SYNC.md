@@ -12,7 +12,7 @@ Endpoint phải trả về `schemaVersion: 1`, `source.provider: "google-sheets"
 - `H / taskNameVi`: title, description và nội dung URL `http/https` an toàn.
 - `B, O, P, G`: `receivedAt`, `startAt`, `devup`, `release`; date-only mặc định `12:00` theo timezone response.
 - `M`: `Low`, `Medium`, `High` → priority.
-- `N`: `Translating → in_progress`, `Estimating → todo`, `In progress → in_progress`, `Dev up - Request SR → dev_up`, `Fix SR → fix_sr`, `QA → review`, `Fix request → fix_bug`, `STG-Release → staging_up`, `Waiting action plan/Pending → todo`, `JP confirm → devup_review`, `Done → done`.
+- `N`: `Translating → in_progress`, `Estimating → todo`, `In progress → in_progress`, `Dev up - Request SR → dev_up`, `Fix SR → fix_sr`, `QA → review`, `Fix request → fix_bug`, `STG-Release/STG - Release → staging_up`, `Waiting action plan/Waiting Action plan/Pending → todo`, `JP confirm → devup_review`, `Done → done`. Casing và khoảng trắng quanh dấu `-` được normalize.
 - `R`: PIC phân tách bằng comma/semicolon/newline và match member exact sau normalize whitespace/case.
 - `S`: `SMALL/MIDDLE/BIG → small/medium/large`; `All` không ép size.
 - `T`: parse `160h`, `8 h` hoặc số; giữ `actualTimeRaw` để trace.

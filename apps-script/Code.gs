@@ -36,6 +36,9 @@ const STATUS_VALUES = [
   "Pending",
   "Done",
 ];
+const STATUS_KEYS = STATUS_VALUES.map(function (value) {
+  return normalizeStatus_(value);
+});
 
 function doGet(event) {
   try {
@@ -180,9 +183,17 @@ function dateOrTextCell_(display, raw, index) {
 }
 
 function statusCell_(value, rowNumber, warnings) {
-  if (value && STATUS_VALUES.indexOf(value) === -1)
+  if (value && STATUS_KEYS.indexOf(normalizeStatus_(value)) === -1)
     warnings.push("Row " + rowNumber + ": status chưa có mapping: " + value);
   return value;
+}
+
+function normalizeStatus_(value) {
+  return String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s*-\s*/g, " - ")
+    .replace(/\s+/g, " ");
 }
 
 function appendRichLinks_(value, richText) {

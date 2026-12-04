@@ -91,6 +91,28 @@ describe("taskboard data boundaries", () => {
     expect(plan.data.tasks).toHaveLength(1);
     expect(plan.conflicts).toBe(1);
   });
+
+  it("normalizes Sheet status spacing around the deployment separator", () => {
+    const plan = buildSheetSyncPlan(EMPTY_DATA, {
+      schemaVersion: 1,
+      source: {
+        provider: "google-sheets",
+        spreadsheetId: "sheet",
+        sheetId: 0,
+        sheetName: "Task 2026",
+        timeZone: "Asia/Saigon",
+      },
+      generatedAt: "2026-12-04T00:00:00.000Z",
+      records: [
+        {
+          rowNumber: 53,
+          values: { pjBacklog: "MENSQZIN-53", status: "STG - Release" },
+        },
+      ],
+    });
+    expect(plan.data.tasks[0].status).toBe("staging_up");
+    expect(plan.warnings).toHaveLength(0);
+  });
   it("normalizes legacy and invalid data without dropping valid records", () => {
     const data = normalizeAppData({
       members: [
