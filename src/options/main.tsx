@@ -298,6 +298,7 @@ function App() {
         .filter(
           (t) =>
             (status === "all" || t.status === status) &&
+            (status !== "all" || t.status !== "done") &&
             (priority === "all" || t.priority === priority) &&
             (level === "all" || t.level === level) &&
             (taskSize === "all" || t.taskSize === taskSize) &&

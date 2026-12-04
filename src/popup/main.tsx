@@ -94,6 +94,7 @@ function Popup() {
         .filter(
           (t) =>
             !t.archivedAt &&
+            (status !== "all" || t.status !== "done") &&
             (status === "all" || t.status === status) &&
             (member === "all" || t.memberIds.includes(member)) &&
             (!query ||
