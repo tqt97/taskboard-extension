@@ -1258,7 +1258,7 @@ function App() {
             )}
             {tab === "sheet-sync" && (
               <div className="settings-stack">
-                <section className="panel settings-panel">
+                <section className="panel settings-panel sheet-sync-panel">
                   <div className="section-head">
                     <div>
                       <h3>Google Sheet → Taskboard</h3>
@@ -1276,7 +1276,7 @@ function App() {
                       {syncBusy ? "Đang đọc Sheet..." : "Sync now"}
                     </button>
                   </div>
-                  <div className="setting-control">
+                  <div className="setting-control sheet-sync-control">
                     <label>
                       <b>Endpoint URL</b>
                       <small>
@@ -1284,6 +1284,7 @@ function App() {
                       </small>
                     </label>
                     <input
+                      className="sheet-sync-input"
                       value={data.settings.sheetSync.endpointUrl}
                       placeholder="https://script.google.com/macros/s/.../exec"
                       onChange={(e) =>
@@ -1300,7 +1301,7 @@ function App() {
                       }
                     />
                   </div>
-                  <div className="setting-control">
+                  <div className="setting-control sheet-sync-control">
                     <label>
                       <b>Access token (tuỳ chọn)</b>
                       <small>
@@ -1308,6 +1309,7 @@ function App() {
                       </small>
                     </label>
                     <input
+                      className="sheet-sync-input sheet-sync-token-input"
                       type="password"
                       value={data.settings.sheetSync.accessToken ?? ""}
                       onChange={(e) =>
@@ -1324,7 +1326,7 @@ function App() {
                       }
                     />
                   </div>
-                  <div className="setting-control">
+                  <div className="setting-control sheet-sync-control">
                     <label>
                       <b>Tự sync khi mở Options</b>
                       <small>
@@ -1351,7 +1353,7 @@ function App() {
                       <span />
                     </label>
                   </div>
-                  <div className="setting-control">
+                  <div className="setting-control sheet-sync-control">
                     <label>
                       <b>Cooldown</b>
                       <small>
