@@ -1425,6 +1425,10 @@ a {
   font-size: 10px;
   color: #666d80;
 }
+.task-toolbar-delete-all {
+  flex: 0 0 auto;
+  height: 39px;
+}
 .filter-controls {
   display: flex;
   flex-wrap: wrap;

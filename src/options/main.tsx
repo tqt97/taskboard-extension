@@ -401,6 +401,22 @@ function App() {
       },
     });
   };
+  const deleteAllTasks = () => {
+    if (!data.tasks.length) return;
+    setConfirmRequest({
+      title: `Xóa toàn bộ ${data.tasks.length} task?`,
+      message:
+        "Toàn bộ task, bao gồm task đã hoàn thành và archived, sẽ bị xóa khỏi workspace. Bạn vẫn có thể hoàn tác ngay sau đó.",
+      confirmLabel: "Xóa toàn bộ",
+      onConfirm: () => {
+        setConfirmRequest(undefined);
+        setDeletedTasks(data.tasks);
+        setSelectedTaskIds([]);
+        save({ ...data, tasks: [] });
+        setNotice(`Đã xóa toàn bộ ${data.tasks.length} task.`);
+      },
+    });
+  };
   const deleteMember = (memberId: string, memberName: string) => {
     const count = data.tasks.filter((task) =>
       task.memberIds.includes(memberId),
@@ -820,6 +836,15 @@ function App() {
                     <SlidersHorizontal size={15} />
                     {filtersOpen ? "Ẩn bộ lọc" : "Hiện bộ lọc"}
                   </button>
+                  <button
+                    className="button danger-ghost task-toolbar-delete-all"
+                    type="button"
+                    disabled={!data.tasks.length}
+                    onClick={deleteAllTasks}
+                  >
+                    <Trash2 size={15} />
+                    Xóa all
+                  </button>
                 </div>
                 {filtersOpen && (
                   <div className="filter-controls">
@@ -925,6 +950,26 @@ function App() {
                       <option value="overdue">Quá hạn</option>
                       <option value="waiting">Đang chờ confirm</option>
                       <option value="checklist">Có checklist</option>
+                    </select>
+                    <select
+                      value={data.settings.pageSize}
+                      aria-label="Số task mỗi trang"
+                      onChange={(e) => {
+                        setPage(1);
+                        save({
+                          ...data,
+                          settings: {
+                            ...data.settings,
+                            pageSize: Number(e.target.value),
+                          },
+                        });
+                      }}
+                    >
+                      {[3, 5, 8, 10, 20, 50].map((size) => (
+                        <option value={size} key={size}>
+                          {size} task/trang
+                        </option>
+                      ))}
                     </select>
                     <span className="result-count">{filtered.length} task</span>
                   </div>

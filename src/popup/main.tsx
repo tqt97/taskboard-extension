@@ -10,7 +10,6 @@ import {
   Search,
   SlidersHorizontal,
   Sun,
-  Trash2,
   UserRound,
 } from "lucide-react";
 import { TaskEditor } from "../components/TaskEditor";
@@ -158,17 +157,6 @@ function Popup() {
     });
     setDeletedTasks([]);
     setSaveError(`Đã khôi phục ${deletedTasks.length} task.`);
-  };
-  const deleteAllTasks = () => {
-    if (!data.tasks.length) return;
-    setConfirmTask(undefined);
-    if (!confirm(`Xóa toàn bộ ${data.tasks.length} task khỏi workspace?`))
-      return;
-    setDeletedTasks(data.tasks);
-    save({ ...data, tasks: [] });
-    setSaveError(
-      `Đã xóa toàn bộ ${data.tasks.length} task. Bấm Hoàn tác để khôi phục.`,
-    );
   };
   const openSheetSync = () => {
     if (data.settings.sheetSync.endpointUrl.trim()) return;
@@ -328,15 +316,6 @@ function Popup() {
         >
           <Plus size={15} />
           Tạo
-        </button>
-        <button
-          className="icon-button popup-danger-action"
-          title="Xóa toàn bộ task"
-          aria-label="Xóa toàn bộ task"
-          disabled={!data.tasks.length}
-          onClick={deleteAllTasks}
-        >
-          <Trash2 size={15} />
         </button>
       </div>
       <div className="filter-header">
