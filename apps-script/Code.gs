@@ -136,6 +136,7 @@ function rowValues_(display, raw, rich, rowNumber, warnings) {
     stt: cell_(display, raw, 0),
     receivedDate: dateCell_(display, raw, 1),
     pjBacklog: cell_(display, raw, 2),
+    pjBacklogLink: firstRichLink_(rich[2]),
     specJp: cell_(display, raw, 3),
     qaFixRequestJp: cell_(display, raw, 4),
     sourceReviewJp: cell_(display, raw, 5),
@@ -198,6 +199,16 @@ function normalizeStatus_(value) {
 
 function appendRichLinks_(value, richText) {
   if (!richText) return value;
+  const links = richLinks_(richText);
+  return limit_(value + (links.length ? "\n" + links.join("\n") : ""));
+}
+
+function firstRichLink_(richText) {
+  return richLinks_(richText)[0] || "";
+}
+
+function richLinks_(richText) {
+  if (!richText) return [];
   const links = [];
   const runs = richText.getRuns ? richText.getRuns() : [];
   runs.forEach(function (run) {
@@ -212,7 +223,7 @@ function appendRichLinks_(value, richText) {
     links.indexOf(singleUrl) === -1
   )
     links.push(singleUrl);
-  return limit_(value + (links.length ? "\n" + links.join("\n") : ""));
+  return links;
 }
 
 function limit_(value) {

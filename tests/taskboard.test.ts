@@ -142,6 +142,32 @@ describe("taskboard data boundaries", () => {
     );
     expect(plan.data.tasks[0].memberIds).toEqual(["active"]);
   });
+
+  it("maps the PJ backlog spec link and actual hours", () => {
+    const plan = buildSheetSyncPlan(EMPTY_DATA, {
+      schemaVersion: 1,
+      source: {
+        provider: "google-sheets",
+        spreadsheetId: "sheet",
+        sheetId: 0,
+        sheetName: "Task 2026",
+        timeZone: "Asia/Saigon",
+      },
+      generatedAt: "2026-12-04T00:00:00.000Z",
+      records: [
+        {
+          rowNumber: 20,
+          values: {
+            pjBacklog: "MENSQZIN-20",
+            pjBacklogLink: "https://example.test/spec/20",
+            actualTime: "160h",
+          },
+        },
+      ],
+    });
+    expect(plan.data.tasks[0].links.spec).toBe("https://example.test/spec/20");
+    expect(plan.data.tasks[0].actualTimeHours).toBe(160);
+  });
   it("normalizes legacy and invalid data without dropping valid records", () => {
     const data = normalizeAppData({
       members: [

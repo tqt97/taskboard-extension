@@ -13,6 +13,7 @@ export interface SheetRecordValues {
   stt?: string | number | null;
   receivedDate?: string | number | null;
   pjBacklog?: string | null;
+  pjBacklogLink?: string | null;
   specJp?: string | null;
   qaFixRequestJp?: string | null;
   sourceReviewJp?: string | null;
@@ -97,6 +98,11 @@ const key = (value: string) =>
   value.normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
 const ticketPattern = /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)?-\d+\b/g;
 const urlPattern = /https?:\/\/[^\s)]+/gi;
+function firstSafeUrl(value: unknown) {
+  return text(value)
+    .match(urlPattern)
+    ?.find((url) => isSafeHttpUrl(url));
+}
 
 function hash(value: string) {
   let result = 2166136261;
@@ -262,6 +268,8 @@ function mapRecord(
     : current?.actualTimeHours;
   if (actualTimeRaw && !actualMatch)
     warnings.push(`Actual time không đọc được: ${actualTimeRaw}.`);
+  const specUrl =
+    firstSafeUrl(values.pjBacklogLink) ?? firstSafeUrl(values.pjBacklog);
   const now = new Date().toISOString();
   const source: TaskSource = {
     system: "google_sheets",
@@ -302,6 +310,9 @@ function mapRecord(
     actualTimeRaw: actualTimeRaw || current?.actualTimeRaw,
     sourceNote: text(values.note) || current?.sourceNote,
     sourceReferences: references(values),
+    links: specUrl
+      ? { ...(current?.links ?? {}), spec: specUrl }
+      : (current?.links ?? {}),
     source,
     updatedAt: now,
   };

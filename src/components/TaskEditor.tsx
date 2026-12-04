@@ -375,9 +375,7 @@ export function TaskEditor({
             />
           </label>
           <label className="field deadline-field">
-            <span>
-              Deadline
-            </span>
+            <span>Deadline</span>
             <input
               type="datetime-local"
               value={toDateTimeInput(value.deadline, timezone)}
