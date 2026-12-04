@@ -167,6 +167,22 @@ function references(values: SheetRecordValues) {
     .map(([label, value]) => ({ label, value: text(value) }))
     .filter((item) => item.value && !/^không$/i.test(item.value));
 }
+function sheetComments(current: Task | undefined, note: string, now: string) {
+  const comments = [...(current?.comments ?? [])];
+  if (!note) return comments;
+  const index = comments.findIndex(
+    (comment) => comment.author === "Google Sheet",
+  );
+  const comment = {
+    id: index >= 0 ? comments[index].id : uid(),
+    content: note,
+    author: "Google Sheet",
+    createdAt: now,
+  };
+  if (index >= 0) comments[index] = comment;
+  else comments.push(comment);
+  return comments;
+}
 function sourceFields(values: SheetRecordValues) {
   return Object.fromEntries(
     Object.entries(values).map(([field, value]) => [
@@ -271,6 +287,7 @@ function mapRecord(
   const specUrl =
     firstSafeUrl(values.pjBacklogLink) ?? firstSafeUrl(values.pjBacklog);
   const now = new Date().toISOString();
+  const sourceNote = text(values.note) || current?.sourceNote || "";
   const source: TaskSource = {
     system: "google_sheets",
     spreadsheetId: response.source.spreadsheetId,
@@ -308,7 +325,8 @@ function mapRecord(
     release: release ?? current?.release,
     actualTimeHours,
     actualTimeRaw: actualTimeRaw || current?.actualTimeRaw,
-    sourceNote: text(values.note) || current?.sourceNote,
+    comments: sheetComments(current, sourceNote, now),
+    sourceNote: sourceNote || undefined,
     sourceReferences: references(values),
     links: specUrl
       ? { ...(current?.links ?? {}), spec: specUrl }

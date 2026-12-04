@@ -16,7 +16,7 @@ Endpoint phải trả về `schemaVersion: 1`, `source.provider: "google-sheets"
 - `R`: PIC phân tách bằng comma/semicolon/newline và match member exact sau normalize whitespace/case. `all/All/ALL` gán toàn bộ member có status `active`; member `inactive` không được chọn.
 - `S`: `SMALL/MIDDLE/BIG → small/medium/large`; `All` không ép size.
 - `T`: parse `160h`, `8 h` hoặc số thành `actualTimeHours` (bỏ chữ `h`); giữ `actualTimeRaw` để trace.
-- `Q`: `sourceNote`, không ghi đè `note` local.
+- `Q`: đưa vào comment có author `Google Sheet`, không ghi đè `note` local; nếu sync lại sẽ cập nhật comment Sheet hiện có thay vì tạo duplicate.
 - `D/E/F/I/J/K/L`: `sourceReferences` và raw source fields.
 
 ## Identity and merge safety

@@ -168,6 +168,52 @@ describe("taskboard data boundaries", () => {
     expect(plan.data.tasks[0].links.spec).toBe("https://example.test/spec/20");
     expect(plan.data.tasks[0].actualTimeHours).toBe(160);
   });
+
+  it("maps Sheet note to one updatable Google Sheet comment", () => {
+    const base = normalizeAppData({
+      tasks: [
+        {
+          id: "local-note",
+          title: "Old",
+          comments: [
+            {
+              id: "sheet-comment",
+              author: "Google Sheet",
+              content: "Old note",
+              createdAt: "2026-12-01T00:00:00.000Z",
+            },
+          ],
+          source: {
+            system: "google_sheets",
+            spreadsheetId: "sheet",
+            sheetId: 0,
+            externalId: "gs:sheet:0:MENSQZIN-30",
+            mappingVersion: 1,
+          },
+        },
+      ],
+    });
+    const plan = buildSheetSyncPlan(base, {
+      schemaVersion: 1,
+      source: {
+        provider: "google-sheets",
+        spreadsheetId: "sheet",
+        sheetId: 0,
+        sheetName: "Task 2026",
+        timeZone: "Asia/Saigon",
+      },
+      generatedAt: "2026-12-04T00:00:00.000Z",
+      records: [
+        {
+          rowNumber: 30,
+          values: { pjBacklog: "MENSQZIN-30", note: "New note" },
+        },
+      ],
+    });
+    expect(plan.data.tasks[0].comments).toHaveLength(1);
+    expect(plan.data.tasks[0].comments[0].content).toBe("New note");
+    expect(plan.data.tasks[0].comments[0].id).toBe("sheet-comment");
+  });
   it("normalizes legacy and invalid data without dropping valid records", () => {
     const data = normalizeAppData({
       members: [
