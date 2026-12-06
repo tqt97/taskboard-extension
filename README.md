@@ -19,6 +19,18 @@ Chrome và Edge extension quản lý task cá nhân/nhóm nhỏ. Taskboard mở 
 - Backup tự động hằng ngày, tối đa 10 bản; xem và khôi phục trong trang Import / Export.
 - Không có server, tài khoản, analytics hoặc phụ thuộc mạng để dùng. Dữ liệu nằm trong `chrome.storage.local`.
 
+## Tải bản cài đặt sẵn (không cần Node.js)
+
+Tải ZIP đã build sẵn tại [Releases – bản mới nhất](https://github.com/tqt97/taskboard-extension/releases/tag/latest) rồi:
+
+1. Tải file **taskboard-extension.zip** trong mục Assets.
+2. Giải nén ZIP vào một thư mục.
+3. Mở `chrome://extensions` (Chrome) hoặc `edge://extensions` (Edge).
+4. Bật **Developer mode**.
+5. Chọn **Load unpacked** và chọn thư mục vừa giải nén (thư mục có `manifest.json`).
+
+Mỗi lần có cập nhật trên nhánh `main`, GitHub Actions sẽ tự build và cập nhật ZIP trong Release này. Nếu link báo chưa có bản phát hành, đợi workflow **Build and package extension** chạy xong trong tab **Actions**.
+
 ## Cài đặt từ source
 
 ### Dành cho người dùng
