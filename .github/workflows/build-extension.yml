@@ -1,0 +1,58 @@
+name: Build and package extension
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build extension
+        run: npm run build
+
+      - name: Verify installable package
+        run: |
+          test -f dist/manifest.json
+          test -f dist/popup.html
+          test -f dist/options.html
+          test -f dist/background.js
+          test -d dist/icons
+
+      - name: Package extension
+        run: |
+          cd dist
+          zip -r ../taskboard-extension.zip .
+
+      - name: Publish latest download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest build
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          files: taskboard-extension.zip
+          body: |
+            Bản build tự động mới nhất từ nhánh main.
+
+            Tải `taskboard-extension.zip`, giải nén, rồi nạp thư mục đã giải nén vào Chrome hoặc Edge tại trang Extensions.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
