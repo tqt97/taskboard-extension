@@ -19,6 +19,31 @@ export function checklistFromText(
       return { ...match, text: itemText };
     });
 }
+export function releaseReadiness(task: Task) {
+  const missing: string[] = [];
+  const staged =
+    task.status === "staging_up" ||
+    task.status === "staging_review" ||
+    task.status === "fix_bug" ||
+    task.status === "release" ||
+    task.status === "done";
+  if (!staged) missing.push("Chưa lên Staging");
+  if (task.status !== "done" && task.status !== "release")
+    missing.push("Task chưa Done");
+  const pendingQa = task.releaseTracking.qaChecks.filter(
+    (check) => !check.confirmed,
+  ).length;
+  if (!task.releaseTracking.qaChecks.length) missing.push("Chưa thiết lập câu hỏi QA");
+  if (pendingQa) missing.push(`Còn ${pendingQa} câu QA chưa xác nhận`);
+  if (!task.releaseTracking.releaseNote?.trim())
+    missing.push("Thiếu release note");
+  return {
+    ready: missing.length === 0,
+    missing,
+    released: !!task.releaseTracking.releasedAt,
+    pendingQa,
+  };
+}
 const priorityWeight: Record<Task["priority"], number> = {
   urgent: 0,
   high: 1,

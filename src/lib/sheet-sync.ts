@@ -308,6 +308,7 @@ function mapRecord(
       id: uid(),
       checklist: [],
       comments: [],
+      releaseTracking: { qaChecks: [] },
       level: "medium",
       createdAt: now,
       updatedAt: now,

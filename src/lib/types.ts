@@ -46,6 +46,19 @@ export interface TaskComment {
   author: string;
   createdAt: string;
 }
+export interface QaCheck {
+  id: string;
+  question: string;
+  confirmed: boolean;
+  confirmedBy?: string;
+  confirmedAt?: string;
+}
+export interface ReleaseTracking {
+  qaChecks: QaCheck[];
+  releaseNote?: string;
+  releasedAt?: string;
+  releasedBy?: string;
+}
 export interface Member {
   id: string;
   name: string;
@@ -88,6 +101,7 @@ export interface Task {
   actualTimeRaw?: string;
   sourceNote?: string;
   sourceReferences?: { label: string; value: string }[];
+  releaseTracking: ReleaseTracking;
 }
 export interface TaskSource {
   system: "google_sheets";

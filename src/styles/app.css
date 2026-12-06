@@ -476,6 +476,15 @@ a {
   font-size: 10px;
   line-height: 1.45;
 }
+.release-card-health {
+  margin: 7px 0 0;
+  padding: 6px 8px;
+  border-radius: 7px;
+  font-size: 10px;
+  line-height: 1.4;
+}
+.release-card-health.pending { background: #fff8e9; color: #865f15; }
+.release-card-health.ready { background: #effaf5; color: #18764f; }
 .task-checklist-list {
   display: grid;
   gap: 4px;
@@ -565,6 +574,50 @@ a {
   line-height: 1.45;
   white-space: pre-wrap;
 }
+.release-readiness {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid #f1d7a8;
+  border-radius: 9px;
+  background: #fffaf0;
+  color: #815b17;
+  font-size: 11px;
+}
+.release-readiness.ready {
+  border-color: #b9e6d2;
+  background: #f0fbf6;
+  color: #18764f;
+}
+.release-readiness span { line-height: 1.5; }
+.release-qa-row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 28px;
+  gap: 6px;
+  align-items: center;
+  padding: 7px 9px;
+  border: 1px solid #eceef4;
+  border-radius: 8px;
+  color: #555b6e;
+  font-size: 11px;
+}
+.release-qa-row input { accent-color: var(--brand); }
+.release-qa-row small { grid-column: 2 / 3; color: #888fa0; font-size: 9px; }
+.release-qa-row .completed { color: #898fa0; text-decoration: line-through; }
+.release-qa-add { display: flex; align-items: center; gap: 8px; }
+.release-qa-add input { min-width: 0; flex: 1; }
+.release-mark-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 1px solid #eceef4;
+  border-radius: 8px;
+  color: #555b6e;
+  font-size: 11px;
+}
+.release-mark-row input { accent-color: var(--brand); }
+.release-mark-row small { margin-left: auto; color: #9298a8; font-size: 9px; }
 .task-meta {
   display: flex;
   flex-wrap: wrap;

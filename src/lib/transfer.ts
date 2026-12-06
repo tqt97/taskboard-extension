@@ -128,6 +128,7 @@ export function parseImport(
       level,
       checklist: Array.isArray(row.checklist) ? row.checklist : [],
       comments: Array.isArray(row.comments) ? row.comments : [],
+      releaseTracking: row.releaseTracking ?? { qaChecks: [] },
       archivedAt:
         typeof row.archivedAt === "string" ? row.archivedAt : undefined,
       snoozedUntil:
@@ -215,6 +216,11 @@ export function toCsv(data: AppData): string {
       "design",
       "bug",
       "testcase",
+      "releaseNote",
+      "qaChecks",
+      "releaseReady",
+      "releasedAt",
+      "releasedBy",
     ],
     ...data.tasks.map((t) => [
       t.id,
@@ -240,6 +246,17 @@ export function toCsv(data: AppData): string {
       t.links.design,
       t.links.bug,
       t.links.testcase,
+      t.releaseTracking.releaseNote,
+      t.releaseTracking.qaChecks
+        .map((check) => `${check.confirmed ? "[x]" : "[ ]"} ${check.question}`)
+        .join(" | "),
+      t.status === "done" &&
+        t.releaseTracking.releaseNote?.trim() &&
+        t.releaseTracking.qaChecks.every((check) => check.confirmed)
+        ? "yes"
+        : "no",
+      t.releaseTracking.releasedAt,
+      t.releaseTracking.releasedBy,
     ]),
   ];
   return "\ufeff" + rows.map((row) => row.map(quote).join(",")).join("\r\n");

@@ -9,6 +9,7 @@ import {
   getTaskSchedule,
   isSafeHttpUrl,
   toDateTimeInput,
+  releaseReadiness,
 } from "../src/lib/format";
 import { normalizeAppData } from "../src/lib/storage";
 import { parseImport, toCsv } from "../src/lib/transfer";
@@ -254,11 +255,31 @@ describe("taskboard data boundaries", () => {
     expect(data.tasks[0].startAt).toBe("2026-01-01T02:00:00.000Z");
     expect(data.tasks[0].checklist[0].text).toBe("Verify");
     expect(data.tasks[0].status).toBe("todo");
+    expect(data.tasks[0].releaseTracking).toEqual({ qaChecks: [] });
     expect(data.settings.timezone).toBe(EMPTY_DATA.settings.timezone);
     expect(data.settings.displayName).toBe(EMPTY_DATA.settings.displayName);
     expect(data.settings.reminders.deadline.amount).toBe(
       EMPTY_DATA.settings.reminders.deadline.amount,
     );
+  });
+
+  it("tracks QA confirmations and release readiness", () => {
+    const data = normalizeAppData({ tasks: [{
+      id: "release-task",
+      title: "Release task",
+      status: "done",
+      releaseTracking: {
+        qaChecks: [
+          { id: "qa1", question: "Kiểm tra luồng chính", confirmed: true, confirmedBy: "TuanTQ", confirmedAt: "2026-12-05T10:00:00.000Z" },
+          { question: "   " },
+        ],
+        releaseNote: "  Fixed checkout  ",
+        releasedAt: "2026-12-05T11:00:00.000Z",
+        releasedBy: "TuanTQ",
+      },
+    }] });
+    expect(data.tasks[0].releaseTracking.qaChecks).toHaveLength(1);
+    expect(releaseReadiness(data.tasks[0])).toMatchObject({ ready: true, released: true });
   });
 
   it("normalizes and formats execution duration", () => {

@@ -14,6 +14,7 @@ import {
   localDateTime,
   getTaskSchedule,
   timeRemaining,
+  releaseReadiness,
 } from "../lib/format";
 export function TaskCard({
   task,
@@ -39,6 +40,7 @@ export function TaskCard({
   const [copiedLink, setCopiedLink] = useState("");
   const assigned = members.filter((m) => task.memberIds.includes(m.id));
   const schedule = getTaskSchedule(task);
+  const release = releaseReadiness(task);
   const validLinks = Object.entries(task.links).filter(([, url]) =>
     isSafeHttpUrl(url),
   );
@@ -120,6 +122,11 @@ export function TaskCard({
         <p className="task-note">
           <MessageSquareText size={13} />
           <span>{task.note}</span>
+        </p>
+      )}
+      {task.status === "done" && (
+        <p className={`release-card-health ${release.ready ? "ready" : "pending"}`}>
+          {release.released ? "✓ Released" : release.ready ? "✓ Đủ điều kiện release" : `Release còn thiếu: ${release.missing.join(" · ")}`}
         </p>
       )}
       {task.checklist.length > 0 && onToggleChecklist ? (
