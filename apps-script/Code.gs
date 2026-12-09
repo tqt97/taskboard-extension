@@ -5,10 +5,7 @@
  * spreadsheet and returns only the whitelisted Task 2026 fields.
  */
 const CONFIG = {
-  spreadsheetId:
-    PropertiesService.getScriptProperties().getProperty(
-      "TASKBOARD_SPREADSHEET_ID",
-    ) || "1XifN1cmwS91n-KFEzbla1PH85B3WvHFba80wGhqIzYs",
+  spreadsheetId: requiredScriptProperty_("TASKBOARD_SPREADSHEET_ID"),
   sheetName: "Task 2026",
   sheetId: 0,
   headerRow: 5,
@@ -21,6 +18,13 @@ const CONFIG = {
   maxCellChars: 5000,
   maxResponseChars: 2000000,
 };
+
+function requiredScriptProperty_(name) {
+  const value = PropertiesService.getScriptProperties().getProperty(name);
+  if (!value || !value.trim())
+    throw new Error("Missing required Script Property: " + name);
+  return value.trim();
+}
 
 const STATUS_VALUES = [
   "Translating",
@@ -53,10 +57,7 @@ function doGet(event) {
 }
 
 function assertAuthorized_(event) {
-  const expected = PropertiesService.getScriptProperties().getProperty(
-    "TASKBOARD_SYNC_TOKEN",
-  );
-  if (!expected) return;
+  const expected = requiredScriptProperty_("TASKBOARD_SYNC_TOKEN");
   const actual = event && event.parameter ? event.parameter.token : "";
   if (!actual || actual !== expected) throw new Error("Unauthorized");
 }

@@ -115,7 +115,7 @@ GAS ở giai đoạn này chỉ là **read-only JSON adapter**; Chatwork không 
   "schemaVersion": 1,
   "source": {
     "provider": "google-sheets",
-    "spreadsheetId": "1XifN1cmwS91n-KFEzbla1PH85B3WvHFba80wGhqIzYs",
+    "spreadsheetId": "<spreadsheet-id-from-script-properties>",
     "sheetId": 0,
     "sheetName": "Task 2026",
     "timeZone": "Asia/Saigon"

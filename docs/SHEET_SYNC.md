@@ -38,7 +38,7 @@ Identity có dạng `gs:<spreadsheetId>:<sheetId>:<ticketKey>`. STT và row numb
 
 Vào **Project Settings → Script properties → Add script property**.
 
-Bắt buộc nếu spreadsheet ID không dùng giá trị mặc định:
+Bắt buộc: endpoint không có Spreadsheet ID mặc định trong source code:
 
 ```text
 Property: TASKBOARD_SPREADSHEET_ID
@@ -51,7 +51,7 @@ Spreadsheet ID là phần giữa `/d/` và `/edit` trong URL:
 https://docs.google.com/spreadsheets/d/SPREADSHEET_ID/edit
 ```
 
-Khuyến nghị thêm token:
+Bắt buộc thêm token để endpoint không bị public unauthenticated:
 
 ```text
 Property: TASKBOARD_SYNC_TOKEN
@@ -59,6 +59,10 @@ Value: <long-random-secret>
 ```
 
 Nếu đã đặt token, extension gửi token qua query parameter `token`. Token không được ghi vào log hoặc source code extension.
+
+Không commit giá trị thật của hai property vào Git. Nếu credential đã từng xuất
+hiện trong repository hoặc lịch sử Git, hãy tạo token mới và kiểm tra quyền truy
+cập Spreadsheet trước khi deploy lại.
 
 ### Deploy Web app
 
@@ -89,7 +93,7 @@ Response hợp lệ phải có tối thiểu:
 
 1. Mở Taskboard → trang quản lý → **Đồng bộ Google Sheet**.
 2. Nhập URL `/exec` vào `Endpoint URL`.
-3. Nhập giá trị `TASKBOARD_SYNC_TOKEN` vào `Access token` nếu đã cấu hình.
+3. Nhập đúng giá trị `TASKBOARD_SYNC_TOKEN` vào `Access token`.
 4. Bấm **Sync now**, xem preview và xác nhận apply.
 5. Có thể bật auto sync khi mở Options; popup không tự gọi endpoint.
 
