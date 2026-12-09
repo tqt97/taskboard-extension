@@ -4,6 +4,7 @@ import {
   Activity,
   ArrowDownToLine,
   ArrowUpFromLine,
+  BookOpen,
   CalendarDays,
   Check,
   ChevronLeft,
@@ -50,7 +51,13 @@ import {
 } from "../lib/sheet-sync";
 import "../styles/app.css";
 type Tab =
-  "overview" | "tasks" | "members" | "settings" | "sheet-sync" | "backup";
+  | "overview"
+  | "guide"
+  | "tasks"
+  | "members"
+  | "settings"
+  | "sheet-sync"
+  | "backup";
 type ConfirmRequest = {
   title: string;
   message: string;
@@ -101,8 +108,8 @@ function App() {
   }, []);
   useEffect(() => {
     const requestedTab = new URLSearchParams(window.location.search).get("tab");
-    if (requestedTab === "sheet-sync") {
-      setTab("sheet-sync");
+    if (requestedTab === "sheet-sync" || requestedTab === "guide") {
+      setTab(requestedTab);
       window.history.replaceState({}, "", window.location.pathname);
     }
   }, []);
@@ -597,6 +604,7 @@ function App() {
   }
   const nav: [Tab, string, React.ReactNode][] = [
     ["overview", "Tổng quan", <LayoutDashboard size={17} />],
+    ["guide", "Guide", <BookOpen size={17} />],
     ["tasks", "Danh sách task", <Activity size={17} />],
     ["members", "Thành viên", <Users size={17} />],
     ["sheet-sync", "Đồng bộ Sheet", <RefreshCw size={17} />],
@@ -693,6 +701,111 @@ function App() {
           <div className="loading">Đang nạp dữ liệu local…</div>
         ) : (
           <>
+            {tab === "guide" && (
+              <div className="guide-stack">
+                <section className="panel guide-intro">
+                  <div>
+                    <span className="overview-hero-label">START HERE</span>
+                    <h2>Hướng dẫn sử dụng Taskboard</h2>
+                    <p>
+                      Taskboard là workspace local-first: quản lý task, mốc
+                      thời gian, thành viên, nhắc việc và sao lưu ngay trên
+                      profile trình duyệt hiện tại.
+                    </p>
+                  </div>
+                  <div className="guide-intro-badge">
+                    <BookOpen size={24} />
+                    <b>Đọc theo thứ tự</b>
+                    <small>Cài đặt → Task → Dữ liệu</small>
+                  </div>
+                </section>
+                <div className="guide-grid">
+                  <section className="panel guide-card">
+                    <span className="guide-index">01</span>
+                    <h3>Cài đặt và mở app</h3>
+                    <p>
+                      Build bằng <code>npm run build</code>, mở
+                      <code> chrome://extensions</code>, bật Developer mode,
+                      chọn Load unpacked và nạp thư mục <code>dist</code>.
+                    </p>
+                    <p>
+                      Ghim icon Taskboard để mở popup. Bấm biểu tượng dashboard
+                      để vào trang quản lý đầy đủ.
+                    </p>
+                  </section>
+                  <section className="panel guide-card">
+                    <span className="guide-index">02</span>
+                    <h3>Tạo và theo dõi task</h3>
+                    <p>
+                      Tạo task với title, status, priority, member, ngày nhận,
+                      deadline tùy chọn, checklist, mô tả và link PR/Spec/
+                      Design/Bug.
+                    </p>
+                    <p>
+                      Workflow: Todo → In progress → Review → Dev up → Devup
+                      review → Fix SR → Staging up → Release → Done.
+                    </p>
+                  </section>
+                  <section className="panel guide-card">
+                    <span className="guide-index">03</span>
+                    <h3>Thành viên và bộ lọc</h3>
+                    <p>
+                      Thêm member trong tab Thành viên. Member inactive không
+                      được chọn cho task mới nhưng assignment cũ vẫn được giữ.
+                    </p>
+                    <p>
+                      Danh sách task hỗ trợ tìm kiếm, status, priority, member,
+                      độ khó, task size, archived, quá hạn và checklist.
+                    </p>
+                  </section>
+                  <section className="panel guide-card">
+                    <span className="guide-index">04</span>
+                    <h3>Nhắc việc và mốc thời gian</h3>
+                    <p>
+                      Cấu hình nhắc trước Deadline, Devup, Staging up và
+                      Release. Chọn timezone; mặc định là
+                      <code> Asia/Ho_Chi_Minh</code>.
+                    </p>
+                    <p>
+                      Chỉ task active, chưa Done và chưa archive mới được lập
+                      lịch nhắc. Có thể snooze một task trong 1 giờ.
+                    </p>
+                  </section>
+                  <section className="panel guide-card">
+                    <span className="guide-index">05</span>
+                    <h3>Import, export và backup</h3>
+                    <p>
+                      Export JSON để sao lưu đầy đủ task, member, settings.
+                      Export CSV để làm việc với Excel hoặc Google Sheets.
+                    </p>
+                    <p>
+                      Import Gộp giữ dữ liệu hiện tại; Import Thay thế thay
+                      toàn bộ. Backup tự động giữ tối đa 10 bản local.
+                    </p>
+                  </section>
+                  <section className="panel guide-card">
+                    <span className="guide-index">06</span>
+                    <h3>Đồng bộ Google Sheet</h3>
+                    <p>
+                      Cấu hình endpoint JSON và access token trong tab Đồng bộ
+                      Sheet. Luồng sync là một chiều: Sheet → Taskboard.
+                    </p>
+                    <p>
+                      Extension tạo backup trước khi apply; preview sẽ báo số
+                      task tạo mới, cập nhật, bỏ qua và cảnh báo.
+                    </p>
+                  </section>
+                </div>
+                <section className="panel guide-footer-note">
+                  <b>Nguyên tắc an toàn dữ liệu</b>
+                  <span>
+                    Dữ liệu nằm trong chrome.storage.local của profile hiện
+                    tại, không có server/analytics. Trước khi đổi máy hoặc gỡ
+                    extension, hãy Export JSON ra nơi lưu trữ riêng.
+                  </span>
+                </section>
+              </div>
+            )}
             {tab === "overview" && (
               <>
                 <section className="overview-hero">

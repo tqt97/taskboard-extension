@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  BookOpen,
   CalendarDays,
   Github,
   LayoutDashboard,
@@ -227,6 +228,19 @@ function Popup() {
           <small>Việc cần làm, rõ ràng hơn</small>
         </div>
         <div className="popup-header-actions">
+          <button
+            className="icon-button"
+            title="Mở Guide"
+            aria-label="Mở Guide"
+            onClick={() =>
+              chrome.runtime.sendMessage({
+                type: "OPEN_DASHBOARD",
+                tab: "guide",
+              })
+            }
+          >
+            <BookOpen size={17} />
+          </button>
           <button
             className="icon-button"
             title="Sync Google Sheet"
