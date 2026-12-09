@@ -146,6 +146,49 @@ function normalizeTask(
             done: item.done === true,
           }))
       : [],
+    releaseTracking: (() => {
+      const raw = isRecord(value.releaseTracking) ? value.releaseTracking : {};
+      const qaChecks = Array.isArray(raw.qaChecks)
+        ? raw.qaChecks
+            .slice(0, 50)
+            .flatMap((candidate, index) => {
+              if (
+                !isRecord(candidate) ||
+                typeof candidate.question !== "string" ||
+                !candidate.question.trim()
+              ) return [];
+              const item = candidate;
+              return [{
+              id:
+                typeof item.id === "string" && item.id
+                  ? item.id
+                  : `qa-${Date.now()}-${index}`,
+              question: (item.question as string).trim().slice(0, 300),
+              confirmed: item.confirmed === true,
+              confirmedBy:
+                item.confirmed === true && typeof item.confirmedBy === "string"
+                  ? item.confirmedBy.slice(0, 60)
+                  : undefined,
+              confirmedAt:
+                item.confirmed === true && validDate(item.confirmedAt)
+                  ? item.confirmedAt
+                  : undefined,
+              }];
+            })
+        : [];
+      return {
+        qaChecks,
+        releaseNote:
+          typeof raw.releaseNote === "string"
+            ? raw.releaseNote.trim().slice(0, 5000) || undefined
+            : undefined,
+        releasedAt: validDate(raw.releasedAt) ? raw.releasedAt : undefined,
+        releasedBy:
+          typeof raw.releasedBy === "string"
+            ? raw.releasedBy.slice(0, 60)
+            : undefined,
+      };
+    })(),
     comments: Array.isArray(value.comments)
       ? value.comments
           .filter(

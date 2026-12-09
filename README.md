@@ -17,7 +17,20 @@ Chrome và Edge extension quản lý task cá nhân/nhóm nhỏ. Taskboard mở 
 - Import JSON kiểu gộp/thay thế, kiểm tra dữ liệu, báo dòng lỗi và cấp ID mới khi trùng.
 - Export JSON đầy đủ hoặc CSV task (UTF-8 BOM, dùng tốt với Excel).
 - Backup tự động hằng ngày, tối đa 10 bản; xem và khôi phục trong trang Import / Export.
+- Theo dõi release readiness theo task: Staging + Done + QA đã xác nhận + release note; lưu người/thời điểm QA và release, hiển thị điều kiện còn thiếu trên task Done.
 - Không có server, tài khoản, analytics hoặc phụ thuộc mạng để dùng. Dữ liệu nằm trong `chrome.storage.local`.
+
+## Tải bản cài đặt sẵn (không cần Node.js)
+
+Tải ZIP đã build sẵn tại [Releases – bản mới nhất](https://github.com/tqt97/taskboard-extension/releases/tag/latest) rồi:
+
+1. Tải file **taskboard-extension.zip** trong mục Assets.
+2. Giải nén ZIP vào một thư mục.
+3. Mở `chrome://extensions` (Chrome) hoặc `edge://extensions` (Edge).
+4. Bật **Developer mode**.
+5. Chọn **Load unpacked** và chọn thư mục vừa giải nén (thư mục có `manifest.json`).
+
+Mỗi lần có cập nhật trên nhánh `main`, GitHub Actions sẽ tự build và cập nhật ZIP trong Release này. Nếu link báo chưa có bản phát hành, đợi workflow **Build and package extension** chạy xong trong tab **Actions**.
 
 ## Cài đặt từ source
 
@@ -69,6 +82,10 @@ Extension không yêu cầu quyền đọc trang web, lịch sử duyệt web ha
 ## Mô hình nhắc việc và backup
 
 Service worker tạo alarm tiếp theo từ các milestone đang bật, chỉ nhắc task chưa Done và không lặp lại cùng một lần nhắc. Backup được gắn ngày theo timezone đã chọn, chạy khi cài/khởi động và kiểm tra theo alarm định kỳ, sau đó giữ 10 phiên bản gần nhất. Đây là bản backup trong storage extension; người dùng vẫn nên export JSON ra nơi khác khi cần bản sao độc lập.
+
+## Release readiness
+
+Trong form task, thêm từng câu hỏi QA bắt buộc, xác nhận từng câu sau khi kiểm tra và ghi release note dưới dạng nội dung hoặc link. Task chỉ sẵn sàng release khi đã ở bước Staging trở đi, status là **Done**, có ít nhất một câu QA và mọi câu đã xác nhận, đồng thời có release note. Có thể đánh dấu **Đã release** khi đủ điều kiện; thời gian và người xác nhận được lưu cùng task. Export JSON giữ đầy đủ dữ liệu tracking; CSV có các cột release note, QA, mức sẵn sàng và thông tin release. Với task cũ, câu hỏi QA/release note bắt đầu trống và cần nhập để đánh giá readiness.
 
 ## Tài liệu
 

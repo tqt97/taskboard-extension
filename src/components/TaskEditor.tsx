@@ -42,6 +42,7 @@ export function TaskEditor({
     level: "medium",
     checklist: [],
     comments: [],
+    releaseTracking: { qaChecks: [] },
     priority: "medium",
     status: "todo",
     memberIds: [],
@@ -57,6 +58,7 @@ export function TaskEditor({
     draft.checklist,
   );
   const [commentText, setCommentText] = useState("");
+  const [qaQuestion, setQaQuestion] = useState("");
   const initialSnapshot = useRef(JSON.stringify(draft));
   const [error, setError] = useState("");
   const [copiedLink, setCopiedLink] = useState<string>();
@@ -77,6 +79,18 @@ export function TaskEditor({
     !!commentText.trim();
   const update = (key: keyof Task, next: unknown) =>
     setValue((v) => ({ ...v, [key]: next }));
+  const releaseTracking = value.releaseTracking ?? { qaChecks: [] };
+  const releaseReadiness = (() => {
+    const missing: string[] = [];
+    const staged = ["staging_up", "staging_review", "fix_bug", "release", "done"].includes(value.status);
+    if (!staged) missing.push("Chưa lên Staging");
+    if (value.status !== "done" && value.status !== "release") missing.push("Task chưa Done");
+    const pending = releaseTracking.qaChecks.filter((check) => !check.confirmed).length;
+    if (!releaseTracking.qaChecks.length) missing.push("Chưa thiết lập câu hỏi QA");
+    if (pending) missing.push(`Còn ${pending} câu QA chưa xác nhận`);
+    if (!releaseTracking.releaseNote?.trim()) missing.push("Thiếu release note");
+    return { ready: missing.length === 0, missing };
+  })();
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const title = value.title.trim();
@@ -122,6 +136,7 @@ export function TaskEditor({
       note: value.note?.trim() || undefined,
       checklist,
       comments,
+      releaseTracking,
       updatedAt: new Date().toISOString(),
     });
   };
@@ -618,6 +633,49 @@ export function TaskEditor({
               ))}
           </div>
         )}
+        <div className="form-section-head">
+          <span className="form-section-index">05</span>
+          <div>
+            <h3>Release readiness</h3>
+            <p>Task cần lên Staging, Done, xác nhận QA và có release note.</p>
+          </div>
+        </div>
+        <div className={`release-readiness ${releaseReadiness.ready ? "ready" : "pending"}`}>
+          <b>{releaseTracking.releasedAt ? "Đã release" : releaseReadiness.ready ? "Sẵn sàng release" : "Chưa đủ điều kiện release"}</b>
+          {!releaseReadiness.ready && <span>{releaseReadiness.missing.join(" · ")}</span>}
+        </div>
+        <div className="field">
+          <span>Checklist QA</span>
+          {releaseTracking.qaChecks.map((check) => (
+            <label className="release-qa-row" key={check.id}>
+              <input type="checkbox" checked={check.confirmed} onChange={(e) => update("releaseTracking", {
+                ...releaseTracking,
+                qaChecks: releaseTracking.qaChecks.map((item) => item.id === check.id
+                  ? { ...item, confirmed: e.target.checked, confirmedBy: e.target.checked ? (displayName.trim() || "Bạn") : undefined, confirmedAt: e.target.checked ? new Date().toISOString() : undefined }
+                  : item),
+              })} />
+              <span className={check.confirmed ? "completed" : ""}>{check.question}</span>
+              {check.confirmed && <small>{check.confirmedBy || "Bạn"} · {check.confirmedAt ? localDateTimeFull(check.confirmedAt, timezone) : "đã xác nhận"}</small>}
+              <button type="button" className="icon-button checklist-remove" aria-label="Xóa câu QA" onClick={() => update("releaseTracking", { ...releaseTracking, qaChecks: releaseTracking.qaChecks.filter((item) => item.id !== check.id) })}><Trash2 size={13} /></button>
+            </label>
+          ))}
+          <div className="release-qa-add">
+            <input value={qaQuestion} onChange={(e) => setQaQuestion(e.target.value)} placeholder="Thêm câu QA bắt buộc" maxLength={300} />
+            <button type="button" className="text-button" disabled={!qaQuestion.trim()} onClick={() => {
+              update("releaseTracking", { ...releaseTracking, qaChecks: [...releaseTracking.qaChecks, { id: uid(), question: qaQuestion.trim(), confirmed: false }] });
+              setQaQuestion("");
+            }}><Plus size={14} /> Thêm</button>
+          </div>
+        </div>
+        <label className="field">
+          <span>Release note <small>(nội dung hoặc link)</small></span>
+          <textarea value={releaseTracking.releaseNote ?? ""} onChange={(e) => update("releaseTracking", { ...releaseTracking, releaseNote: e.target.value })} placeholder="Tóm tắt thay đổi hoặc dán link release note…" rows={3} maxLength={5000} />
+        </label>
+        <label className="release-mark-row">
+          <input type="checkbox" checked={!!releaseTracking.releasedAt} disabled={!releaseReadiness.ready && !releaseTracking.releasedAt} onChange={(e) => update("releaseTracking", { ...releaseTracking, releasedAt: e.target.checked ? new Date().toISOString() : undefined, releasedBy: e.target.checked ? (displayName.trim() || "Bạn") : undefined })} />
+          <span>Đánh dấu đã release</span>
+          {!releaseReadiness.ready && !releaseTracking.releasedAt && <small>Hoàn thành các điều kiện phía trên để bật.</small>}
+        </label>
         {error && (
           <p className="form-error" role="alert">
             {error}
